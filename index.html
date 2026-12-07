@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stained Glass Designer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">Stained Glass Designer</div>
+    <div id="doc-name" class="doc-name"></div>
+    <div id="file-actions" class="actions"></div>
+    <div class="spacer"></div>
+    <div id="view-actions" class="actions"></div>
+    <div id="help-actions" class="actions"></div>
+  </header>
+  <div id="workspace">
+    <nav id="toolbar" aria-label="Tools"></nav>
+    <main id="stage"></main>
+    <aside id="sidebar">
+      <section id="palette"></section>
+      <section id="inspector"></section>
+    </aside>
+  </div>
+  <footer id="statusbar"><span id="status"></span><span id="coords"></span></footer>
+  <script type="module" src="dist/app.js"></script>
+</body>
+</html>

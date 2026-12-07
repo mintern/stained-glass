@@ -1,0 +1,78 @@
+/* Stained Glass Designer — app chrome. Panel modules may add their own section below. */
+:root {
+  --bg: #f4f3f0;
+  --panel: #ffffff;
+  --ink: #1f2328;
+  --muted: #6b7075;
+  --line: #dcdad5;
+  --accent: #2f6fdd;
+  --accent-soft: #e3ecfb;
+  --danger: #c4372b;
+  --stage: #e6e4df;
+  --radius: 6px;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+body { display: grid; grid-template-rows: auto 1fr auto; }
+
+button {
+  font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 4px 10px; cursor: pointer; min-height: 28px;
+}
+button:hover { border-color: #b9b6b0; }
+button.on, button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: #123e8a; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input, select, textarea { font: inherit; }
+
+#topbar {
+  display: flex; align-items: center; gap: 12px; padding: 6px 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 600; letter-spacing: 0.01em; }
+.doc-name { color: var(--muted); max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actions { display: flex; align-items: center; gap: 6px; }
+.spacer { flex: 1; }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
+.seg button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+
+#workspace { display: grid; grid-template-columns: auto 1fr 300px; min-height: 0; }
+#toolbar {
+  display: flex; flex-direction: column; gap: 4px; padding: 8px 6px;
+  background: var(--panel); border-right: 1px solid var(--line);
+}
+#stage { position: relative; min-width: 0; min-height: 0; background: var(--stage); overflow: hidden; }
+#sidebar {
+  background: var(--panel); border-left: 1px solid var(--line); overflow: auto;
+  display: flex; flex-direction: column; gap: 16px; padding: 12px;
+}
+#statusbar {
+  display: flex; justify-content: space-between; gap: 12px; padding: 3px 12px;
+  border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 12px; min-height: 22px;
+}
+#coords { font-variant-numeric: tabular-nums; }
+
+/* ---------- canvas ---------- */
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; touch-action: none; }
+.canvas.grab { cursor: grab; }
+.canvas[data-mode="realistic"] { background: #2b2a28; }
+
+.pane { stroke: none; fill-rule: evenodd; transition: opacity 120ms; }
+.layer-panes.has-highlight .pane:not(.hl) { opacity: 0.22; }
+.pane.hl { filter: saturate(1.15); }
+
+.came { fill: none; stroke: #141414; stroke-linejoin: round; stroke-linecap: round; }
+.came-core { fill: none; stroke: #3f86e0; stroke-linecap: round; stroke-linejoin: round; }
+.frame-came { stroke: #1d2a3a; }
+
+.layer-labels text {
+  text-anchor: middle; dominant-baseline: central; font-weight: 600; fill: #111;
+  paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 0.08; pointer-events: none;
+}
+.canvas[data-mode="realistic"] .layer-labels text { fill: #fff; stroke: rgba(0,0,0,0.6); }
+
+/* Selected panes: outline drawn on top via the overlay layer is preferred; this is a fallback. */
+.pane.selected { stroke: var(--accent); stroke-width: calc(var(--px) * 3); paint-order: stroke; }
