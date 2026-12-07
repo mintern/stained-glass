@@ -6,6 +6,11 @@
 // these, especially horizontal ones across the middle: curve the line, or stagger junctions so
 // lines end against other lines instead of continuing straight through.
 //
+// Border lines are fine. The panel is supported all round its edge, so the bending it sees (its own
+// weight, wind, a slammed door) is greatest mid-span and falls to almost nothing at the frame. A
+// straight line in a narrow band along an edge, such as the inner edge of a traditional border, has
+// almost no leverage on it. Lines that stay within BORDER_BAND of a frame edge are not flagged.
+//
 // Method: find straight runs in every lead line, extend each run's line to the frame, and walk
 // along it checking that every point lies on some lead (within half a came width). Runs that are
 // covered from frame to frame are hinge lines.
@@ -24,6 +29,9 @@ export interface Hinge {
 interface Seg { a: Vec; b: Vec; stroke: string }
 
 const CELL = 1; // inches, spatial grid for coverage lookups
+
+/** Width of the edge band where straight lines are fine: 3", or 12% of the span on narrow panels. */
+export const borderBand = (span: number) => Math.min(3, 0.12 * span);
 
 const cache = new WeakMap<object, Hinge[]>();
 
@@ -77,9 +85,8 @@ function computeHinges(doc: DesignDoc): Hinge[] {
       const [p0, p1] = chord;
       const L = dist(p0, p1);
       if (L < minSpan) continue;
-      // Skip lines lying along the frame: those aren't inside the glass.
-      const mid: Vec = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
-      if (nearFrame(mid) && (Math.abs(p0[0] - p1[0]) < 2 * tol || Math.abs(p0[1] - p1[1]) < 2 * tol)) continue;
+      // Skip lines along the frame or in a border band next to it: no leverage there.
+      if (inBorderBand(p0, p1, W, H)) continue;
       if (found.some((h) => sameLine(h, p0, p1, 2 * tol))) continue;
 
       const n = Math.ceil(L / (tol * 0.8));
@@ -100,6 +107,12 @@ function computeHinges(doc: DesignDoc): Hinge[] {
     }
   }
   return found.sort((x, y) => y.length - x.length);
+}
+
+function inBorderBand(p0: Vec, p1: Vec, W: number, H: number): boolean {
+  const bx = borderBand(W), by = borderBand(H);
+  const xs = [p0[0], p1[0]], ys = [p0[1], p1[1]];
+  return Math.max(...xs) <= bx || Math.min(...xs) >= W - bx || Math.max(...ys) <= by || Math.min(...ys) >= H - by;
 }
 
 /** Maximal runs of a polyline that stay within `tol` of their chord and are at least `minLen` long. */

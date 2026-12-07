@@ -64,7 +64,8 @@ Craft guidance:
   - lines meeting at ≥ ~30°;
   - no dangling leads;
   - no hinge lines (straight lead running edge to edge, even through junctions, which lets the panel
-    fold): curve long lines, and stagger junctions so lines end against other lines;
+    fold): curve long lines, and stagger junctions so lines end against other lines. Border lines
+    within ~3" of the frame are fine;
   - a reasonable piece count (roughly 40–120 for a door-sized panel).
 - **Geometry:** use few anchors and smooth joins (collinear handles), and run long lines 0.5" past the frame.
 

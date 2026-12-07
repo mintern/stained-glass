@@ -48,3 +48,17 @@ test('a curved sweep across the panel is not a hinge', () => {
 test('a short cut across a corner is not flagged', () => {
   assert.equal(findHinges(doc([line('c', [0, 3], [3, 0])])).length, 0);
 });
+
+test('border lines near the frame are not hinges; a line further in is', () => {
+  // A traditional 1.5" border: four inset lines crossing at corner squares.
+  const border = [
+    line('top', [-0.5, 1.5], [20.5, 1.5]), line('bottom', [-0.5, 38.5], [20.5, 38.5]),
+    line('left', [1.5, -0.5], [1.5, 40.5]), line('right', [18.5, -0.5], [18.5, 40.5]),
+  ];
+  assert.equal(findHinges(doc(border)).length, 0);
+  // The band is 12% of a narrow span (2.4" across 20") and at most 3" along a long one.
+  assert.equal(findHinges(doc([line('l', [2.3, -0.5], [2.3, 40.5])])).length, 0);
+  assert.equal(findHinges(doc([line('l', [2.6, -0.5], [2.6, 40.5])])).length, 1);
+  assert.equal(findHinges(doc([line('t', [-0.5, 2.9], [20.5, 2.9])])).length, 0);
+  assert.equal(findHinges(doc([line('t', [-0.5, 3.2], [20.5, 3.2])])).length, 1);
+});
