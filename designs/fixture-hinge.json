@@ -1,0 +1,11 @@
+{
+  "format": "stained-glass-design/1",
+  "name": "Fixture: hinge lines",
+  "notes": "Test fixture for the hinge-line check: a straight horizontal line across the middle (a hinge), and staggered T-junctions below (not a hinge). Not a proposal.",
+  "strokes": [
+    { "id": "middle", "anchors": [[-0.5, 28], [26.4, 28]] },
+    { "id": "spine", "anchors": [[13, 28], [13, 56.5]] },
+    { "id": "lowLeft", "anchors": [[-0.5, 40], [13, 40]], "end": { "to": "spine", "t": 0.42 } },
+    { "id": "lowRight", "anchors": [[13, 44], [26.4, 44]], "start": { "to": "spine", "t": 0.56 } }
+  ]
+}

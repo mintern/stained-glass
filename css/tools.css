@@ -29,6 +29,8 @@
 .ov-soft-center { fill: #e08a00; }
 .ov-snap { fill: none; stroke: #e0007a; }
 .ov-lint-end { fill: rgba(220, 40, 30, 0.25); stroke: #d0281c; }
+.ov-lint-hinge { stroke: #d0281c; stroke-linecap: round; }
+.ov-lint-hinge-halo { stroke: rgba(255, 255, 255, 0.85); stroke-linecap: round; }
 
 /* cursors */
 .canvas[data-cursor="anchor"] { cursor: move; }

@@ -37,7 +37,7 @@ Other commands:
 | `npm run test:e2e` | Browser tests for files/versions/exports (headless Chromium) |
 | `npm run typecheck` | Strict TypeScript check |
 | `npm run build` | Bundle to `dist/app.js` |
-| `node tools/validate.ts design.json` | Check a design: piece count, tiny pieces, slivers, dangling lines, bad hints |
+| `node tools/validate.ts design.json` | Check a design: piece count, tiny pieces, slivers, dangling lines, hinge lines, bad hints |
 | `node tools/render.ts design.json out.png --mode both --numbers` | Render a design to PNG (schematic and/or realistic) |
 
 The first `npm install` downloads Playwright's headless Chromium (~150 MB). It's used only by the

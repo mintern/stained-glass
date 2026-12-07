@@ -6,6 +6,7 @@ import { normalizeDoc, DocError, FRAME_ID } from '../src/model/doc.ts';
 import { buildArrangement, paneContains } from '../src/model/arrangement.ts';
 import { slotsForDoc } from '../src/model/panes.ts';
 import { dist, nearestOnStroke, polygonArea } from '../src/model/bezier.ts';
+import { findHinges, describeHinge } from '../src/model/hinges.ts';
 
 export interface Report {
   ok: boolean;
@@ -60,6 +61,10 @@ export function validate(text: string): Report {
   const dangling = arr.junctions.filter((j) => j.degree === 1);
   for (const j of dangling) warnings.push(`dangling line end at (${j.p[0].toFixed(2)}, ${j.p[1].toFixed(2)}) — lead that ends mid-glass is decorative only; end lines on another line or the frame`);
 
+  // Hinge lines: straight lead across the whole panel lets it fold.
+  const hinges = findHinges(doc);
+  for (const h of hinges) warnings.push(`${describeHinge(h)} — the panel can fold along unbroken straight lead; curve it, or stagger junctions so lines end against other lines (or ask the fabricator to reinforce it)`);
+
   // Strokes that touch nothing (no pane boundary uses them).
   const used = new Set(arr.panes.flatMap((p) => p.strokes));
   for (const s of doc.strokes) if (!used.has(s.id)) warnings.push(`stroke "${s.id}" doesn't bound any piece (outside the frame, or only dangling)`);
@@ -92,6 +97,7 @@ export function validate(text: string): Report {
     medianPieceSqIn: areas.length ? +areas[Math.floor(areas.length / 2)].toFixed(1) : null,
     largestPieceSqIn: areas.length ? +areas[areas.length - 1].toFixed(1) : null,
     danglingEnds: dangling.length,
+    hingeLines: hinges.length,
     piecesPerColor: colors,
     piecesPerSlot: Object.fromEntries([...bySlot].sort((a, b) => a[0] - b[0])),
   };

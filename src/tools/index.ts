@@ -12,6 +12,7 @@ import { penTool, finishPen } from './pen.ts';
 import { shapeTool } from './shapes.ts';
 import { installHelp, toggleHelp, helpOpen } from './help.ts';
 import { deleteAnchors, deleteStrokes, lintPanes, translateStroke } from './ops.ts';
+import { findHinges } from '../model/hinges.ts';
 
 interface Tool {
   down(e: PointerEvent, p: Vec): void;
@@ -58,7 +59,8 @@ export function installTools(canvas: Canvas, toolbar: HTMLElement, helpHost: HTM
     else if (kind !== 'selection') {
       const l = lintPanes(store.slotted.map((s) => s.pane));
       const dangling = store.arrangement.junctions.filter((j) => j.degree === 1).length;
-      const msg = `Lint: ${l.small.length} small, ${l.thin.length} thin pane${l.thin.length === 1 ? '' : 's'}, ${dangling} dangling line end${dangling === 1 ? '' : 's'}`;
+      const hinges = findHinges(store.doc, store.arrangement).length;
+      const msg = `Lint: ${l.small.length} small, ${l.thin.length} thin pane${l.thin.length === 1 ? '' : 's'}, ${dangling} dangling line end${dangling === 1 ? '' : 's'}, ${hinges} hinge line${hinges === 1 ? '' : 's'}`;
       // Only announce when the result changes, so other status messages aren't clobbered.
       if (msg !== lastLint) { lastLint = msg; store.setStatus(msg); }
     }
@@ -70,7 +72,7 @@ export function installTools(canvas: Canvas, toolbar: HTMLElement, helpHost: HTM
     `<button class="tool-btn" data-tool="${t.id}" title="${t.tip} (${t.key})" aria-label="${t.label}" aria-keyshortcuts="${t.key}">
       <svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg><span class="key">${t.key}</span></button>`).join('') +
     `<div class="tool-sep"></div>
-     <button class="tool-btn" id="btn-lint" title="Check for pieces too small or thin to cut, and loose line ends (L)" aria-label="Check buildability" aria-keyshortcuts="L">
+     <button class="tool-btn" id="btn-lint" title="Check for pieces too small or thin to cut, loose line ends, and straight hinge lines the panel could fold along (L)" aria-label="Check buildability" aria-keyshortcuts="L">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" fill="none"/><path d="M12 9v5M12 16.5v.5"/></svg><span class="key">L</span></button>`;
   toolbar.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');

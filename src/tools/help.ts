@@ -9,7 +9,7 @@ const SECTIONS: [string, [string, string][]][] = [
     ['P', 'Pen: draw a lead line'],
     ['O', 'Circle'],
     ['T', 'Teardrop'],
-    ['L', 'Check buildability: mark pieces too small or thin to cut, and loose line ends'],
+    ['L', 'Check buildability: mark pieces too small or thin to cut, loose line ends, and hinge lines (straight lead across the whole panel, which lets it fold)'],
   ]],
   ['Select tool', [
     ['Click', 'Select a pane, line, or anchor'],

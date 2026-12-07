@@ -8,6 +8,7 @@ import type { Canvas } from './canvas.ts';
 import { tstate } from '../tools/state.ts';
 import { visibleHandles } from '../tools/hit.ts';
 import { lintPanes } from '../tools/ops.ts';
+import { findHinges } from '../model/hinges.ts';
 
 const f = (n: number) => n.toFixed(4);
 
@@ -30,6 +31,11 @@ export function drawOverlay(canvas: Canvas) {
     }
     for (const j of store.arrangement.junctions) {
       if (j.degree === 1) s += `<circle class="ov-lint-end" cx="${f(j.p[0])}" cy="${f(j.p[1])}" r="${f(px(7))}" stroke-width="${f(px(2))}"/>`;
+    }
+    for (const h of findHinges(doc, store.arrangement)) {
+      const xy = `x1="${f(h.a[0])}" y1="${f(h.a[1])}" x2="${f(h.b[0])}" y2="${f(h.b[1])}"`;
+      s += `<line class="ov-lint-hinge-halo" ${xy} stroke-width="${f(px(8))}"/>`;
+      s += `<line class="ov-lint-hinge" ${xy} stroke-width="${f(px(4))}" stroke-dasharray="${f(px(10))} ${f(px(6))}"/>`;
     }
   }
 
