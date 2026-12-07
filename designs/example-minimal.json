@@ -1,0 +1,109 @@
+{
+  "format": "stained-glass-design/1",
+  "name": "Two sweeps",
+  "strokes": [
+    {
+      "id": "a",
+      "anchors": [
+        {
+          "p": [
+            -0.5,
+            10
+          ],
+          "out": [
+            10,
+            4
+          ]
+        },
+        {
+          "p": [
+            26.4,
+            40
+          ],
+          "in": [
+            -6,
+            -10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "anchors": [
+        {
+          "p": [
+            5,
+            -0.5
+          ],
+          "out": [
+            2,
+            18
+          ]
+        },
+        {
+          "p": [
+            20,
+            56.4
+          ],
+          "in": [
+            -4,
+            -18
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "anchors": [
+        [
+          0,
+          45
+        ],
+        [
+          10,
+          46
+        ]
+      ],
+      "start": {
+        "to": "frame"
+      },
+      "end": {
+        "to": "b",
+        "t": 0.7
+      }
+    }
+  ],
+  "colors": [
+    {
+      "id": "clear",
+      "name": "Clear",
+      "hex": "#eef3f3",
+      "texture": "waterglass"
+    },
+    {
+      "id": "blue",
+      "name": "Steel Blue",
+      "hex": "#2f5f7a",
+      "texture": "waterglass"
+    }
+  ],
+  "slots": [
+    {
+      "id": 1,
+      "color": "clear"
+    },
+    {
+      "id": 2,
+      "color": "blue"
+    }
+  ],
+  "panes": [
+    {
+      "at": [
+        20,
+        10
+      ],
+      "slot": 2
+    }
+  ]
+}
