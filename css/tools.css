@@ -1,1 +1,53 @@
-/* tools styles */
+/* tools styles: toolbar, overlay, cursors, help dialog */
+.tool-btn {
+  position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center;
+}
+.tool-btn svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.6; fill: currentColor; stroke-linejoin: round; stroke-linecap: round; }
+.tool-btn[data-tool="select"] svg { fill: currentColor; stroke: none; }
+.tool-btn .key { position: absolute; right: 3px; bottom: 1px; font-size: 9px; color: var(--muted); }
+.tool-sep { height: 1px; background: var(--line); margin: 4px 2px; }
+
+/* overlay (stroke widths are set as attributes in screen-constant inches) */
+.layer-overlay { pointer-events: none; }
+.ov-stroke-sel, .ov-stroke-hover, .ov-pen, .ov-pen-rubber { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; }
+.ov-stroke-hover { opacity: 0.55; }
+.ov-pen-rubber { opacity: 0.6; stroke-dasharray: 0.1 0.08; }
+.ov-pane-sel { fill: rgba(47, 111, 221, 0.14); stroke: var(--accent); fill-rule: evenodd; stroke-linejoin: round; }
+.ov-anchor { fill: #fff; stroke: var(--accent); }
+.ov-anchor.sel { fill: var(--accent); }
+.ov-anchor.hover { fill: #cfe0fb; }
+.ov-anchor.first { fill: #fff3c4; }
+.ov-handle-line { stroke: var(--accent); opacity: 0.8; }
+.ov-handle { fill: #fff; stroke: var(--accent); }
+.ov-marquee { fill: rgba(47, 111, 221, 0.08); stroke: var(--accent); }
+.ov-soft { fill: rgba(255, 170, 40, 0.07); stroke: #e08a00; }
+.ov-soft-center { fill: #e08a00; }
+.ov-snap { fill: none; stroke: #e0007a; }
+.ov-lint-end { fill: rgba(220, 40, 30, 0.25); stroke: #d0281c; }
+
+/* cursors */
+.canvas[data-cursor="anchor"] { cursor: move; }
+.canvas[data-cursor="bend"] { cursor: pointer; }
+.canvas[data-cursor="move"] { cursor: move; }
+.canvas[data-cursor="convert"] { cursor: alias; }
+.canvas[data-cursor="grabbing"] { cursor: grabbing; }
+.canvas[data-cursor="soft"] { cursor: grab; }
+.canvas[data-cursor="pen"], .canvas[data-cursor="shape"] { cursor: crosshair; }
+.canvas[data-cursor="pen-snap"] { cursor: cell; }
+.canvas[data-cursor="paint"] { cursor: copy; }
+.canvas.grab { cursor: grab !important; }
+
+/* help dialog */
+.help-dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; max-width: min(980px, 94vw); max-height: 88vh; box-shadow: 0 20px 60px rgba(0,0,0,0.25); color: var(--ink); }
+.help-dialog::backdrop { background: rgba(20, 20, 20, 0.35); }
+.help-dialog header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; }
+.help-dialog h2 { margin: 0; font-size: 16px; }
+.help-dialog .close { border: none; font-size: 20px; line-height: 1; padding: 2px 8px; }
+.help-cols { columns: 2 380px; column-gap: 28px; padding: 8px 16px 16px; }
+.help-cols section { break-inside: avoid; margin-bottom: 10px; }
+.help-cols h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 10px 0 4px; }
+.help-cols dl { display: grid; grid-template-columns: fit-content(46%) 1fr; gap: 3px 12px; margin: 0; }
+.help-cols dt { line-height: 1.9; }
+.help-cols dt kbd { white-space: nowrap; }
+.help-cols dd { margin: 0; color: #333; }
+kbd { font: 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; background: #f3f2ef; border: 1px solid #d6d3cc; border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; }
