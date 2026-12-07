@@ -63,6 +63,22 @@ try {
     near(p[0], 13, 0.05, 'x'); near(p[1], 25.5, 0.05, 'y');
   });
 
+  await step('dragging a pane moves its bounding lines and attached lines follow', async () => {
+    const c0 = await anchor('circle1', 0);
+    const panesBefore = (await S('return store.slotted.length')) as number;
+    await drag([20, 11], [21, 13]);
+    const c1 = await anchor('circle1', 0);
+    near(c1[0] - c0[0], 1, 0.05, 'circle dx'); near(c1[1] - c0[1], 2, 0.05, 'circle dy');
+    const tie = await anchor('tie2', 1);
+    near(tie[0], c1[0], 0.01, 'tie follows x'); near(tie[1], c1[1], 0.01, 'tie follows y');
+    const tieStart = await anchor('tie2', 0);
+    near(tieStart[1], 0, 0.01, 'tie start stays on frame');
+    assert.equal((await S('return store.slotted.length')) as number, panesBefore, 'pane count unchanged');
+    const slot = (await S(`const sp = store.slotted.find(sp => Math.hypot(sp.pane.interior[0]-21, sp.pane.interior[1]-13) < 1.5); return sp && sp.slot;`)) as number;
+    assert.equal(slot, 4, 'moved circle keeps its slot');
+    await shot('pane-move');
+  });
+
   await step('segment bend passes through cursor', async () => {
     const grab = (await S(`const s = store.doc.strokes.find(s => s.id === 'sweep2');
       const c = [s.anchors[0], s.anchors[1]]; const P0=c[0].p, P1=[P0[0]+c[0].out[0], P0[1]+c[0].out[1]], P3=c[1].p, P2=[P3[0]+c[1].in[0], P3[1]+c[1].in[1]];
@@ -182,7 +198,9 @@ try {
 
   await step('marquee selects anchors; lint overlay; selection screenshot', async () => {
     await page.keyboard.press('Escape');
+    await page.keyboard.down('Shift');
     await drag([10, 20], [17, 28]);
+    await page.keyboard.up('Shift');
     const n = ((await S('return store.selection.anchors.length')) as number);
     assert.ok(n >= 1, `selected ${n} anchors`);
     await page.keyboard.press('l');

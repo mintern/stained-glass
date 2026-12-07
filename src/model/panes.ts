@@ -39,10 +39,33 @@ export function samplePane(p: Pane, n = SAMPLE_COUNT): Vec[] {
  * @param hints point hints from the file (used when prev is empty or doesn't cover a pane)
  */
 export function assignSlots(arr: Arrangement, prev: SlottedPane[], hints: PaneHint[], defaultSlot = 1): SlottedPane[] {
+  // Panes bounded by exactly the same set of lines as before are the same pane, however far
+  // they moved (e.g. dragging a circle). Only splits/merges change the bounding set.
+  const byKey = new Map<string, SlottedPane[]>();
+  for (const old of prev) {
+    const k = strokeKey(old.pane);
+    const arr2 = byKey.get(k);
+    if (arr2) arr2.push(old); else byKey.set(k, [old]);
+  }
   return arr.panes.map((pane) => {
     let slot: number | undefined;
 
-    if (prev.length) {
+    const same = byKey.get(strokeKey(pane));
+    if (same?.length === 1) slot = same[0].slot;
+    else if (same && same.length > 1) {
+      // Several old panes share these lines: take the one it overlaps most, else the nearest.
+      let best = -1;
+      for (const old of same) {
+        const hits = old.samples.filter((s) => paneContains(pane, s)).length;
+        if (hits > best) { best = hits; slot = old.slot; }
+      }
+      if (best === 0) {
+        const d = (o: SlottedPane) => Math.hypot(o.pane.interior[0] - pane.interior[0], o.pane.interior[1] - pane.interior[1]);
+        slot = same.reduce((a, b) => (d(b) < d(a) ? b : a)).slot;
+      }
+    }
+
+    if (slot === undefined && prev.length) {
       let bestScore = 0;
       for (const old of prev) {
         const ob = old.pane.bbox, nb = pane.bbox;
@@ -68,6 +91,8 @@ export function assignSlots(arr: Arrangement, prev: SlottedPane[], hints: PaneHi
     return { pane, slot: slot ?? defaultSlot, samples: samplePane(pane) };
   });
 }
+
+const strokeKey = (p: Pane) => [...p.strokes].sort().join('|');
 
 /** Serialise current slot assignments into file hints. */
 export function toHints(slotted: SlottedPane[]): PaneHint[] {

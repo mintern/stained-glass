@@ -16,7 +16,7 @@ type Drag =
   | { kind: 'pull'; ref: AnchorRef; start: Vec }
   | { kind: 'handle'; ref: AnchorRef; which: 'in' | 'out' }
   | { kind: 'bend'; stroke: string; seg: number; t: number }
-  | { kind: 'translate'; strokes: string[]; start: Vec }
+  | { kind: 'translate'; strokes: string[]; start: Vec; pane?: boolean }
   | { kind: 'soft'; center: Vec }
   | { kind: 'marquee'; start: Vec; additive: boolean }
   | { kind: 'paint'; panes: Set<number>; prev: Map<number, number> };
@@ -72,7 +72,7 @@ export const selectTool = {
     const labels: Record<string, string> = {
       anchor: 'Move anchor', pull: 'Pull handles', handle: 'Adjust handle', bend: 'Bend line', translate: 'Move line', soft: 'Soft drag',
     };
-    store.commit(labels[d.kind] ?? 'Edit');
+    store.commit(d.kind === 'translate' && d.pane ? 'Move pane' : labels[d.kind] ?? 'Edit');
     redraw();
   },
 
@@ -123,12 +123,29 @@ function startDrag(pd: Extract<Drag, { kind: 'pending' }>, _e: PointerEvent) {
       drag = { kind: 'bend', stroke: hit.stroke, seg, t };
       if (!store.selection.strokes.includes(hit.stroke)) store.select({ strokes: [hit.stroke] });
     }
+  } else if (hit.kind === 'pane' && !pd.shift && paneStrokes(hit.pane).length) {
+    // Drag a pane: move the lines that bound it (and, via attachments, whatever hangs off them).
+    // If the grabbed pane is part of a multi-pane selection, move all of their lines together.
+    const sel = store.selection.panes;
+    const panes = sel.includes(hit.pane) ? sel : [hit.pane];
+    if (!sel.includes(hit.pane)) selectPanes([hit.pane]);
+    const ids = [...new Set(panes.flatMap(paneStrokes))];
+    drag = { kind: 'translate', strokes: ids, start, pane: true };
+    store.setStatus(`Moving ${ids.length} line${ids.length === 1 ? '' : 's'} around the pane (Shift: constrain; Esc: cancel)`);
   } else {
     drag = { kind: 'marquee', start, additive: pd.shift };
   }
   tstate.dragKind = drag.kind;
   if (drag.kind !== 'marquee' && drag.kind !== 'paint') store.beginEdit();
   if (drag.kind === 'paint') paintAt(drag, start);
+}
+
+/** Non-frame strokes bounding a pane (the frame itself never moves). */
+function paneStrokes(i: number): string[] {
+  const sp = store.slotted[i];
+  if (!sp) return [];
+  const ids = new Set(store.doc.strokes.map((s) => s.id));
+  return sp.pane.strokes.filter((id) => ids.has(id));
 }
 
 function continueDrag(d: Drag, e: PointerEvent, p: Vec) {

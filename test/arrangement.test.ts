@@ -129,3 +129,19 @@ test('many crossing curves stay consistent (area preserved)', () => {
   assert.ok(a.panes.length > 100, `${a.panes.length} panes`);
   assert.ok(ms < 200, `took ${ms}ms`);
 });
+
+test('a circle moved far (mostly over another pane) keeps its slot', () => {
+  const k = 0.5523;
+  const circ = (cx: number, cy: number): Stroke => ({ id: 'c', closed: true, anchors: [
+    { p: [cx, cy - 1], in: [-k, 0], out: [k, 0] }, { p: [cx + 1, cy], in: [0, -k], out: [0, k] },
+    { p: [cx, cy + 1], in: [k, 0], out: [-k, 0] }, { p: [cx - 1, cy], in: [0, k], out: [0, -k] },
+  ] });
+  const d0 = doc([line('h', [0, 10], [10, 10]), circ(3, 4)]);
+  const s0 = assignSlots(buildArrangement(d0), [], [{ at: [3, 4], slot: 9 }, { at: [7, 7], slot: 2 }, { at: [5, 15], slot: 5 }]);
+  // Move it 1.6" right: most of its new area used to be the big top pane.
+  const d1 = doc([line('h', [0, 10], [10, 10]), circ(4.6, 4.5)]);
+  const s1 = assignSlots(buildArrangement(d1), s0, []);
+  const moved = s1.find((s) => s.pane.strokes.join() === 'c')!;
+  assert.equal(moved.slot, 9);
+  assert.deepEqual(s1.map((s) => s.slot).sort(), [2, 5, 9]);
+});

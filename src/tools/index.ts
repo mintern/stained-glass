@@ -21,7 +21,7 @@ interface Tool {
 
 /** Shown in the status bar while each tool is active. */
 const TOOL_HINTS: Record<string, string> = {
-  select: 'Drag a point or line to reshape it. Alt-drag moves a whole line, ⌘-drag pulls the design softly. Press ? for every key.',
+  select: 'Drag a point or line to reshape it, or drag a pane to move it. Alt-drag moves a whole line, ⌘-drag pulls the design softly. Press ? for every key.',
   pen: 'Click to add points, drag for curves. Start or end on a line to join it. Enter or Esc finishes.',
   circle: 'Drag to draw a circle (Alt draws from the centre), or click to drop a 2″ circle.',
   teardrop: 'Drag to draw a teardrop (Shift keeps proportions, Alt draws from the centre), or click to drop one.',
@@ -190,6 +190,7 @@ export function installTools(canvas: Canvas, toolbar: HTMLElement, helpHost: HTM
     else if (store.ui.paintSlot !== null && tstate.hover.kind !== 'anchor' && tstate.hover.kind !== 'handle') c = 'paint';
     else if (tstate.hover.kind === 'anchor' || tstate.hover.kind === 'handle') c = tstate.mods.alt ? 'convert' : 'anchor';
     else if (tstate.hover.kind === 'stroke') c = tstate.mods.alt ? 'move' : 'bend';
+    else if (tstate.hover.kind === 'pane' && !tstate.mods.shift) c = 'move';
     svg.dataset.cursor = c;
   }
 }

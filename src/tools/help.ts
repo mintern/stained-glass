@@ -14,7 +14,8 @@ const SECTIONS: [string, [string, string][]][] = [
   ['Select tool', [
     ['Click', 'Select a pane, line, or anchor'],
     ['Shift-click', 'Add to / remove from selection'],
-    ['Drag empty space', 'Marquee: selects anchors (or pane centres if no anchors)'],
+    ['Drag a pane', 'Move it: its bounding lines move, and lines attached to them follow'],
+    ['Shift-drag a pane, or drag outside the glass', 'Marquee: selects anchors (or pane centres if no anchors)'],
     ['Drag anchor', 'Move it (all selected anchors move together)'],
     ['Drag line end onto a line', 'Attach it; attached ends slide along their host, pull away to detach'],
     [`${ALT}-drag line end`, 'Detach and place freely (no snapping while ' + ALT + ' is held)'],
