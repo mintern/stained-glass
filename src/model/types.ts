@@ -36,7 +36,8 @@ export interface Stroke {
 
 export type TextureId =
   | 'smooth' | 'waterglass' | 'artique' | 'baroque' | 'rough-rolled' | 'hammered'
-  | 'seedy' | 'granite' | 'glue-chip' | 'reeded' | 'opalescent' | 'wispy' | 'krinkle';
+  | 'seedy' | 'granite' | 'glue-chip' | 'reeded' | 'opalescent' | 'wispy' | 'krinkle'
+  | 'satin' | 'rain' | 'ice';
 
 /** A user-chosen glass colour. */
 export interface GlassColor {
@@ -49,6 +50,8 @@ export interface GlassColor {
   texture: TextureId;
   /** 0 = perfectly clear, 1 = fully opaque (opalescent). */
   opacity?: number;
+  /** Texture feature size multiplier (1 = normal; 0.5 = "small"/"micro"; 2 = "double"/"wide"). */
+  textureScale?: number;
 }
 
 /** A palette slot: a numbered square that panes are assigned to. */
