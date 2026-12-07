@@ -9,7 +9,7 @@
     "test": "node --test test/*.test.ts",
     "render": "node tools/render.ts",
     "validate": "node tools/validate.ts",
-    "test:e2e": "node test/e2e-files.ts"
+    "test:e2e": "node test/e2e-tools.ts && node test/e2e-palette.ts && node test/e2e-files.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

@@ -5,11 +5,11 @@ const ALT = isMac ? '⌥' : 'Alt';
 
 const SECTIONS: [string, [string, string][]][] = [
   ['Tools', [
-    ['V', 'Select / direct-select'],
+    ['V', 'Select and reshape'],
     ['P', 'Pen: draw a lead line'],
     ['O', 'Circle'],
     ['T', 'Teardrop'],
-    ['L', 'Lint: flag panes too small/thin to cut and dangling line ends'],
+    ['L', 'Check buildability: mark pieces too small or thin to cut, and loose line ends'],
   ]],
   ['Select tool', [
     ['Click', 'Select a pane, line, or anchor'],
@@ -61,6 +61,11 @@ const SECTIONS: [string, [string, string][]][] = [
 
 let dialog: HTMLDialogElement | null = null;
 
+/** Real keys get key caps; mouse gestures ("Drag a line") stay as plain text. */
+function keyOrGesture(x: string): string {
+  return /\s/.test(x.trim()) && x.trim() !== '[  ]' ? `<span class="gesture">${x}</span>` : `<kbd>${x}</kbd>`;
+}
+
 export function installHelp(host: HTMLElement) {
   const btn = document.createElement('button');
   btn.id = 'btn-help';
@@ -71,9 +76,9 @@ export function installHelp(host: HTMLElement) {
 
   dialog = document.createElement('dialog');
   dialog.className = 'help-dialog';
-  dialog.innerHTML = `<header><h2>Keys &amp; gestures</h2><button class="close" aria-label="Close">×</button></header>
+  dialog.innerHTML = `<header><h2>Keys and gestures</h2><button class="close" aria-label="Close">×</button></header>
     <div class="help-cols">${SECTIONS.map(([title, rows]) => `<section><h3>${title}</h3><dl>${rows
-      .map(([k, v]) => `<dt>${k.split(' / ').map((x) => `<kbd>${x}</kbd>`).join(' / ')}</dt><dd>${v}</dd>`).join('')}</dl></section>`).join('')}</div>`;
+      .map(([k, v]) => `<dt>${k.split(' / ').map(keyOrGesture).join(' or ')}</dt><dd>${v}</dd>`).join('')}</dl></section>`).join('')}</div>`;
   dialog.querySelector('.close')!.addEventListener('click', () => dialog!.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog!.close(); });
   document.body.appendChild(dialog);

@@ -37,6 +37,8 @@ function stats() {
   return { bySlot, byColor };
 }
 
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
 const fmtArea = (a: number) => (a >= 144 ? `${(a / 144).toFixed(1)} sq ft` : `${Math.round(a)} sq in`);
 
 export const swatch = (c: GlassColor, px = 96) => swatchURL(c, px);
@@ -45,16 +47,16 @@ export function installPalette(host: HTMLElement): void {
   host.classList.add('palette');
   host.innerHTML = `
     <div class="pal-sec">
-      <div class="pal-head"><h3>Slots</h3><span class="pal-hint" title="Hover to highlight its panes. Click to pin. With panes selected, click a slot to assign them. Drag a colour onto a slot. Double-click a slot to paint with it.">?</span></div>
+      <div class="pal-head"><h3>Palette</h3><button data-action="add-slot" title="Add another numbered slot">Add slot</button><span class="pal-hint" title="Each numbered square is a slot that panes belong to. Point at one to light up its panes; click to pin it. With panes selected, click a slot to move them into it. Drag a glass onto a slot to change its colour. Double-click a slot to paint panes with it.">?</span></div>
       <div class="slot-grid" role="list"></div>
       <div class="slot-detail"></div>
     </div>
     <div class="pal-sec">
-      <div class="pal-head"><h3>Colours</h3><button class="pal-add-color" title="Add a colour">+ Add</button></div>
+      <div class="pal-head"><h3>Glass</h3><button class="pal-add-color" title="Add another glass to choose from">Add glass</button></div>
       <ul class="color-list"></ul>
     </div>
     <div class="pal-sec">
-      <div class="pal-head"><h3>Caming</h3></div>
+      <div class="pal-head"><h3>Lead came</h3></div>
       <div class="caming"></div>
     </div>`;
   const grid = host.querySelector<HTMLElement>('.slot-grid')!;
@@ -70,22 +72,27 @@ export function installPalette(host: HTMLElement): void {
     grid.innerHTML = doc.slots.map((slot) => {
       const c = store.colorForSlot(slot.id);
       const st = bySlot.get(slot.id);
-      return `<button class="slot" role="listitem" data-slot="${slot.id}" title="Slot ${slot.id}: ${esc(c.name)}${st ? ` · ${st.panes} pane${st.panes > 1 ? 's' : ''}` : ' · unused'}"
+      return `<button class="slot" role="listitem" data-slot="${slot.id}" title="Slot ${slot.id}: ${esc(c.name)}, ${st ? plural(st.panes, 'pane') : 'no panes yet'}"
         style="background-image:url(${swatch(c)})"><span class="slot-num">${slot.id}</span><span class="slot-count">${st?.panes ?? ''}</span></button>`;
-    }).join('') + `<button class="slot slot-add" data-action="add-slot" title="Add a slot">+</button>`;
+    }).join('');
 
     list.innerHTML = doc.colors.map((c) => {
       const st = byColor.get(c.id);
       const av = colorAvailability(c);
       const preset = presetForColor(c);
-      return `<li class="color-row" data-color="${esc(c.id)}" draggable="true" title="Drag onto a slot to assign">
-        <button class="color-swatch" data-action="edit-color" title="Change glass…" style="background-image:url(${swatch(c, 64)})"></button>
+      const glass = [preset?.code, textureInfo(c.texture).name].filter(Boolean).join(' ');
+      const usage = st?.panes ? `${plural(st.panes, 'pane')}, ${fmtArea(st.area)}` : st?.slots ? 'Not used on the door yet' : 'Not in any slot';
+      return `<li class="color-row" data-color="${esc(c.id)}" draggable="true" title="Drag onto a slot to use this glass there">
+        <button class="color-swatch" data-action="edit-color" title="Choose a different glass" style="background-image:url(${swatch(c, 64)})"></button>
         <div class="color-info">
           <div class="color-name">${esc(c.name)}</div>
-          <div class="color-meta"><span class="avail avail-${av}" title="${esc(AVAILABILITY_TEXT[av])}"></span> ${esc([preset?.code, textureInfo(c.texture).name].filter(Boolean).join(' '))} · ${st?.slots ?? 0} slot${st?.slots === 1 ? '' : 's'} · ${st?.panes ?? 0} panes${st?.area ? ` · ${fmtArea(st.area)}` : ''}</div>
+          <div class="color-glass"><span class="avail avail-${av}" title="${esc(AVAILABILITY_TEXT[av])}"></span>${esc(glass)}</div>
+          <div class="color-meta" title="${plural(st?.slots ?? 0, 'slot')}">${usage}</div>
         </div>
-        <button class="icon-btn" data-action="edit-color" title="Change glass…">Edit</button>
-        <button class="icon-btn" data-action="delete-color" title="Delete colour" ${doc.colors.length <= 1 ? 'disabled' : ''}>✕</button>
+        <div class="color-acts">
+          <button class="icon-btn" data-action="edit-color" title="Choose a different glass">Edit</button>
+          <button class="icon-btn" data-action="delete-color" title="Remove this glass (its slots move to another glass)" aria-label="Remove ${esc(c.name)}" ${doc.colors.length <= 1 ? 'disabled' : ''}>✕</button>
+        </div>
       </li>`;
     }).join('');
 
@@ -103,18 +110,18 @@ export function installPalette(host: HTMLElement): void {
     const slot = activeSlot();
     if (!slot) {
       detail.innerHTML = store.selection.panes.length
-        ? `<p class="pal-note">${store.selection.panes.length} pane(s) selected: click a slot to assign them.</p>`
-        : `<p class="pal-note">Click a slot to pin it and see its details.</p>`;
+        ? `<p class="pal-note">${plural(store.selection.panes.length, 'pane')} selected. Click a slot to move them into it.</p>`
+        : `<p class="pal-note">Click a slot to pin it, change its glass, or paint panes with it.</p>`;
       return;
     }
     const c = store.colorForSlot(slot.id);
     const st = bySlot.get(slot.id);
     const painting = store.ui.paintSlot === slot.id;
     detail.innerHTML = `
-      <div class="detail-head"><strong>Slot ${slot.id}</strong> · ${esc(c.name)}<br>
-        <span class="pal-note">${st ? `${st.panes} pane${st.panes > 1 ? 's' : ''} · ${fmtArea(st.area)}` : 'No panes yet'}</span></div>
+      <div class="detail-head"><strong>Slot ${slot.id}: ${esc(c.name)}</strong>
+        <span class="pal-note">${st ? `${plural(st.panes, 'pane')}, ${fmtArea(st.area)}` : 'No panes yet'}</span></div>
       <div class="detail-actions">
-        <button data-action="paint" class="${painting ? 'on' : ''}" title="Click panes on the canvas to assign them to this slot (Esc to stop)">${painting ? 'Painting… (Esc)' : 'Paint panes'}</button>
+        <button data-action="paint" class="${painting ? 'on' : ''}" title="Click panes on the canvas to assign them to this slot (Esc to stop)">${painting ? 'Stop painting' : 'Paint panes'}</button>
         <button data-action="remove-slot" ${st ? 'disabled title="Only empty slots can be removed"' : 'title="Remove this empty slot"'}>Remove</button>
       </div>
       <div class="detail-colors" aria-label="Colour for this slot">${store.doc.colors.map((cc) =>
@@ -236,7 +243,7 @@ export function installPalette(host: HTMLElement): void {
       const id = Number(slotEl.dataset.slot);
       if (store.selection.panes.length) {
         store.setPaneSlot(store.selection.panes, id);
-        store.setStatus(`Assigned ${store.selection.panes.length} pane(s) to slot ${id}`);
+        store.setStatus(`Moved ${plural(store.selection.panes.length, 'pane')} to slot ${id}`);
         return;
       }
       togglePin({ kind: 'slot', id });
@@ -317,7 +324,7 @@ export function assignColor(slotId: number, colorId: string) {
   if (!slot || slot.color === colorId) return;
   store.applyMeta('Assign colour to slot', (d) => { d.slots.find((s) => s.id === slotId)!.color = colorId; });
   const c = store.doc.colors.find((x) => x.id === colorId);
-  store.setStatus(`Slot ${slotId} → ${c?.name ?? colorId}`);
+  store.setStatus(`Slot ${slotId} now uses ${c?.name ?? colorId}`);
 }
 
 /** Delete a colour; slots using it move to another colour (undoable). */
@@ -332,5 +339,5 @@ export function deleteColor(colorId: string) {
   });
   const h = store.ui.pinned;
   if (h?.kind === 'color' && h.id === colorId) store.setUI({ pinned: null });
-  store.setStatus(`Deleted ${gone?.name ?? 'colour'}; its slots now use ${other.name}. Undo with Cmd/Ctrl+Z.`);
+  store.setStatus(`Removed ${gone?.name ?? 'glass'}; its slots now use ${other.name}. Press ⌘Z to undo.`);
 }

@@ -96,7 +96,7 @@ function renderHeader() {
     <img class="gp-preview" src="${swatchURL(c, 160, 4)}" alt="">
     <div class="gp-title">
       <label class="gp-name-label">Colour name <input class="gp-name" value="${esc(c.name)}" aria-label="Colour name"></label>
-      <div class="gp-desc">${esc(p ? `${c.glass ? '' : '≈ '}${p.name}${p.code ? ` (${p.code})` : ''}` : 'Custom glass')} · ${esc(textureInfo(c.texture).name)}</div>
+      <div class="gp-desc">${esc(p ? `${c.glass ? '' : 'Closest match: '}${p.name}${p.code ? ` (${p.code})` : ''}` : `Custom glass, ${textureInfo(c.texture).name.toLowerCase()}`)}</div>
       <div class="gp-avail"><span class="avail avail-${av}"></span>${esc(AVAILABILITY_TEXT[av])}</div>
     </div>`;
   const slots = store.doc.slots.filter((s) => s.color === c.id);

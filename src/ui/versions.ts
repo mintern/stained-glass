@@ -120,7 +120,7 @@ export function createVersionsPanel(panel: HTMLElement, close: () => void): () =
           <button class="vp-thumb" data-act="open" title="Open this version">${v.thumb}</button>
           <div class="vp-meta">
             <div class="vp-name" title="${esc(v.name)}">${esc(v.name)}</div>
-            <div class="vp-date">${when(v.savedAt)}${v.auto ? ' · automatic' : ''}</div>
+            <div class="vp-date">${v.auto ? 'Saved automatically ' : 'Saved '}${when(v.savedAt)}</div>
             <div class="vp-acts">
               <button data-act="open">Open</button>
               <button data-act="rename">Rename</button>
@@ -132,7 +132,8 @@ export function createVersionsPanel(panel: HTMLElement, close: () => void): () =
       </div>`;
     const input = panel.querySelector<HTMLInputElement>('input[name=name]')!;
     input.value = '';
-    input.placeholder = `Version name (default: ${store.doc.name})`;
+    input.placeholder = 'Name this version';
+    input.title = `Leave blank to use “${store.doc.name}”`;
   };
   panel.addEventListener('submit', (e) => {
     e.preventDefault();

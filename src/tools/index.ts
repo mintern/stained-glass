@@ -19,11 +19,19 @@ interface Tool {
   up(e: PointerEvent, p: Vec): void;
 }
 
-const TOOLS: { id: string; key: string; label: string; icon: string }[] = [
-  { id: 'select', key: 'V', label: 'Select', icon: '<path d="M5 3l12 8-5.5 1.2L14 18l-2.4 1-2.6-5.7L5 17z"/>' },
-  { id: 'pen', key: 'P', label: 'Pen', icon: '<path d="M4 20c4-1 6-3 8-6l4-8-3-1-5 7c-2 3-3 5-4 8z" fill="none"/><circle cx="14.5" cy="5.5" r="1.4"/>' },
-  { id: 'circle', key: 'O', label: 'Circle', icon: '<circle cx="12" cy="12" r="7" fill="none"/>' },
-  { id: 'teardrop', key: 'T', label: 'Teardrop', icon: '<path d="M12 3c2 5 6 8 6 12a6 6 0 0 1-12 0c0-4 4-7 6-12z" fill="none"/>' },
+/** Shown in the status bar while each tool is active. */
+const TOOL_HINTS: Record<string, string> = {
+  select: 'Drag a point or line to reshape it. Alt-drag moves a whole line, ⌘-drag pulls the design softly. Press ? for every key.',
+  pen: 'Click to add points, drag for curves. Start or end on a line to join it. Enter or Esc finishes.',
+  circle: 'Drag to draw a circle (Alt draws from the centre), or click to drop a 2″ circle.',
+  teardrop: 'Drag to draw a teardrop (Shift keeps proportions, Alt draws from the centre), or click to drop one.',
+};
+
+const TOOLS: { id: string; key: string; label: string; tip: string; icon: string }[] = [
+  { id: 'select', key: 'V', label: 'Select', tip: 'Select and reshape', icon: '<path d="M5 3l12 8-5.5 1.2L14 18l-2.4 1-2.6-5.7L5 17z"/>' },
+  { id: 'pen', key: 'P', label: 'Pen', tip: 'Pen: draw a new lead line', icon: '<path d="M4 20c4-1 6-3 8-6l4-8-3-1-5 7c-2 3-3 5-4 8z" fill="none"/><circle cx="14.5" cy="5.5" r="1.4"/>' },
+  { id: 'circle', key: 'O', label: 'Circle', tip: 'Circle', icon: '<circle cx="12" cy="12" r="7" fill="none"/>' },
+  { id: 'teardrop', key: 'T', label: 'Teardrop', tip: 'Teardrop', icon: '<path d="M12 3c2 5 6 8 6 12a6 6 0 0 1-12 0c0-4 4-7 6-12z" fill="none"/>' },
 ];
 
 function toolFor(id: string): Tool {
@@ -59,10 +67,10 @@ export function installTools(canvas: Canvas, toolbar: HTMLElement, helpHost: HTM
 
   // ---------- toolbar ----------
   toolbar.innerHTML = TOOLS.map((t) =>
-    `<button class="tool-btn" data-tool="${t.id}" title="${t.label} (${t.key})" aria-label="${t.label}">
+    `<button class="tool-btn" data-tool="${t.id}" title="${t.tip} (${t.key})" aria-label="${t.label}" aria-keyshortcuts="${t.key}">
       <svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg><span class="key">${t.key}</span></button>`).join('') +
     `<div class="tool-sep"></div>
-     <button class="tool-btn" id="btn-lint" title="Lint: flag panes too small or thin to cut, and dangling line ends (L)" aria-label="Lint">
+     <button class="tool-btn" id="btn-lint" title="Check for pieces too small or thin to cut, and loose line ends (L)" aria-label="Check buildability" aria-keyshortcuts="L">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" fill="none"/><path d="M12 9v5M12 16.5v.5"/></svg><span class="key">L</span></button>`;
   toolbar.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
@@ -70,7 +78,12 @@ export function installTools(canvas: Canvas, toolbar: HTMLElement, helpHost: HTM
     if (b.dataset.tool) setTool(b.dataset.tool);
     if (b.id === 'btn-lint') toggleLint();
   });
+  // Persistent hint for the active tool, beside transient status messages.
+  const hintEl = document.createElement('span');
+  hintEl.id = 'tool-hint';
+  document.getElementById('status')?.after(hintEl);
   function syncToolbar() {
+    hintEl.textContent = TOOL_HINTS[store.ui.tool] ?? '';
     toolbar.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === store.ui.tool));
     toolbar.querySelector('#btn-lint')?.classList.toggle('on', store.ui.showLint);
   }
@@ -185,13 +198,7 @@ function setTool(id: string) {
   if (store.ui.tool === id) return;
   if (tstate.pen) finishPen(false);
   tstate.hover = { kind: 'none' };
-  const hints: Record<string, string> = {
-    select: 'Select: drag anchors or lines to reshape; Alt-drag moves a line; Cmd/Ctrl-drag soft-pulls the design',
-    pen: 'Pen: click to add points, drag for curves; click a line or the frame to attach; Enter/Esc to finish',
-    circle: 'Circle: drag a box (Shift = round, Alt = from centre), or click for a 2″ circle',
-    teardrop: 'Teardrop: drag a box (Shift = keep proportions, Alt = from centre), or click for a default one',
-  };
-  store.setUI({ tool: id, status: hints[id] ?? '' });
+  store.setUI({ tool: id, status: '' });
 }
 
 function toggleLint() {

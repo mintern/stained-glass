@@ -54,11 +54,11 @@ function installViewActions(canvas: Canvas) {
   const host = $('view-actions');
   host.innerHTML = `
     <div class="seg" role="group" aria-label="View mode">
-      <button data-mode="schematic" title="Schematic view (M toggles)">Schematic</button>
-      <button data-mode="realistic" title="Realistic glass view (M toggles)">Realistic</button>
+      <button data-mode="schematic" title="Flat colours, like a fabrication drawing (M switches)">Schematic</button>
+      <button data-mode="realistic" title="Textured glass with daylight behind it (M switches)">Realistic</button>
     </div>
-    <button id="btn-numbers" title="Show slot numbers on panes (N)">#</button>
-    <button id="btn-fit" title="Fit to window (Cmd/Ctrl+0)">Fit</button>`;
+    <button id="btn-numbers" class="icon-toggle" title="Show slot numbers on the panes (N)" aria-label="Slot numbers">1 2 3</button>
+    <button id="btn-fit" class="quiet" title="Fit the door in the window (⌘0)">Fit</button>`;
   const sync = () => {
     host.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === store.ui.mode));
     $('btn-numbers').classList.toggle('on', store.ui.showNumbers);

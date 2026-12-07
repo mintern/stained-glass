@@ -15,7 +15,7 @@ let fileHandle: FileHandle | null = null;
 export function installFiles(host: HTMLElement, canvas: Canvas): void {
   host.innerHTML = `
     <div class="menu-wrap">
-      <button data-menu="file" aria-haspopup="true" title="New, open, paste, save">File ▾</button>
+      <button data-menu="file" aria-haspopup="true" title="New, open, paste or save a design">File</button>
       <div class="popover menu" data-pop="file" hidden>
         <button data-cmd="new">New blank design</button>
         <button data-cmd="open">Open file… <kbd>⌘O</kbd></button>
@@ -27,15 +27,15 @@ export function installFiles(host: HTMLElement, canvas: Canvas): void {
     </div>
     <button data-cmd="save" title="Save design file (⌘S)">Save</button>
     <div class="menu-wrap">
-      <button data-menu="versions" aria-haspopup="true" title="Saved versions of your ideas">Versions ▾</button>
+      <button data-menu="versions" aria-haspopup="true" title="Keep versions of ideas and switch between them">Versions</button>
       <div class="popover" data-pop="versions" hidden></div>
     </div>
     <div class="menu-wrap">
-      <button data-menu="export" aria-haspopup="true" title="Export images and drawings">Export ▾</button>
+      <button data-menu="export" aria-haspopup="true" title="Export a picture, a true-scale drawing, or the design file">Export</button>
       <div class="popover menu" data-pop="export" hidden>
-        <button data-cmd="png">PNG image (current view)</button>
-        <button data-cmd="svg">True-scale SVG drawing (for your fabricator)</button>
-        <button data-cmd="copy">Copy design JSON (for an agent)</button>
+        <button data-cmd="png">Picture of the current view (PNG)</button>
+        <button data-cmd="svg">True-scale drawing for your fabricator (SVG)</button>
+        <button data-cmd="copy">Copy design file for an agent</button>
       </div>
     </div>
     <input type="file" accept=".json,application/json" hidden data-file>`;
