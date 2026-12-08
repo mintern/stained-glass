@@ -41,7 +41,7 @@ Other commands:
 | `node tools/render.ts design.json out.png --mode both --numbers` | Render a design to PNG (schematic and/or realistic); `--underlay ref.png`, `--grid`, `--compare ref.png` for tracing |
 | `node tools/build.ts designs/src/name.ts --sheet` | Build design files from a design-kit source (all variants), validate them, and render a contact sheet |
 | `node tools/sheet.ts a.json b.json … --out sheet.png` | Contact sheet of several designs, captioned |
-| `node tools/rectify.ts grid/warp …` | Straighten and crop a photo of a panel into a reference image to trace |
+| `node tools/rectify.ts grid/warp …` | Straighten and crop a photo of a panel into a reference image to trace (in the app: Reference → Align corners) |
 
 The first `npm install` downloads Playwright's headless Chromium (~150 MB). It's used only by the
 render tool and the browser tests.
@@ -54,7 +54,7 @@ Press **?** in the app for the full cheat sheet. Common keys:
 - ⌘S: save; ⌘O: open; ⌘V: paste a design
 - M: toggle schematic/realistic
 - N: show slot numbers
-- R / G: show the reference image / inch grid (Reference menu; or drop an image on the window)
+- R / G: show the reference image / inch grid (Reference menu; or drop an image on the window). A new reference opens Align corners: drag the four handles onto the corners of the glass to straighten and crop it
 - Space-drag: pan
 - ⌘/Ctrl + scroll or pinch: zoom
 - ⌘0: fit

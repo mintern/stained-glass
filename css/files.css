@@ -69,3 +69,23 @@ body.drop-target #stage { outline: 3px dashed var(--accent); outline-offset: -8p
 .ref-row input[type="range"] { flex: 1; }
 .ref-name { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 [data-ref-menu].on { border-color: var(--cobalt); color: var(--cobalt); }
+
+/* Reference → Align corners */
+.sg-dialog.align-dialog { width: min(1180px, 96vw); max-height: 94vh; display: flex; flex-direction: column; }
+.sg-dialog.align-dialog:not([open]) { display: none; }
+.align-body { display: flex; gap: var(--s4); min-height: 0; flex: 1; }
+.align-stage { position: relative; flex: 1; min-width: 0; height: min(68vh, 760px); background: var(--stage); border-radius: var(--radius); }
+.align-stage svg { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+.align-shade { fill: rgba(20, 24, 28, 0.45); pointer-events: visiblePainted; cursor: crosshair; }
+.align-stage image { cursor: crosshair; }
+.align-quad { fill: transparent; stroke: #ff2d95; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
+.align-quad.bad { stroke: var(--danger); stroke-dasharray: 6 4; }
+.align-handle { fill: rgba(255, 255, 255, 0.25); stroke: #ff2d95; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
+.align-handle.sel { fill: rgba(255, 45, 149, 0.35); stroke: #fff; }
+.align-handle:active { cursor: grabbing; }
+.align-loupe { position: absolute; border-radius: 50%; border: 2px solid #fff; box-shadow: var(--shadow-pop); pointer-events: none; }
+.align-loupe[hidden] { display: none; }
+.align-side { width: 240px; flex: none; display: flex; flex-direction: column; gap: var(--s2); }
+.align-preview { width: auto; height: 340px; max-width: 100%; object-fit: contain; align-self: center; background: var(--stage); border-radius: 3px; }
+.sg-dialog .align-readout { margin: 0; font-size: 12px; line-height: 1.4; }
+.align-cropat[hidden] { display: none; }

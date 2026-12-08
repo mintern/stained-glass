@@ -75,7 +75,7 @@ function drawUnderlay(canvas: Canvas) {
   const el = canvas.layers.underlay;
   if (!u || !u.visible) { el.innerHTML = ''; el.dataset.key = ''; return; }
   // Re-creating a large data: URL image on every edit is slow, so only rebuild when it changes.
-  const key = `${u.name}:${u.src.length}:${W}x${H}`;
+  const key = `${u.name}:${u.src.length}:${u.src.slice(-24)}:${W}x${H}`;
   if (el.dataset.key !== key) {
     el.innerHTML = `<image href="${u.src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
     el.dataset.key = key;
