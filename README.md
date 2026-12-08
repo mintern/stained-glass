@@ -37,8 +37,11 @@ Other commands:
 | `npm run test:e2e` | Browser tests for files/versions/exports (headless Chromium) |
 | `npm run typecheck` | Strict TypeScript check |
 | `npm run build` | Bundle to `dist/app.js` |
-| `node tools/validate.ts design.json` | Check a design: piece count, tiny pieces, slivers, dangling lines, hinge lines, bad hints |
-| `node tools/render.ts design.json out.png --mode both --numbers` | Render a design to PNG (schematic and/or realistic) |
+| `node tools/validate.ts design.json [--limits l.json]` | Check a design: piece count and sizes, colour shares, tiny pieces, slivers, dangling lines, hinge lines, kinked or wobbly lines, crossings, design targets |
+| `node tools/render.ts design.json out.png --mode both --numbers` | Render a design to PNG (schematic and/or realistic); `--underlay ref.png`, `--grid`, `--compare ref.png` for tracing |
+| `node tools/build.ts designs/src/name.ts --sheet` | Build design files from a design-kit source (all variants), validate them, and render a contact sheet |
+| `node tools/sheet.ts a.json b.json … --out sheet.png` | Contact sheet of several designs, captioned |
+| `node tools/rectify.ts grid/warp …` | Straighten and crop a photo of a panel into a reference image to trace |
 
 The first `npm install` downloads Playwright's headless Chromium (~150 MB). It's used only by the
 render tool and the browser tests.
@@ -51,6 +54,7 @@ Press **?** in the app for the full cheat sheet. Common keys:
 - ⌘S: save; ⌘O: open; ⌘V: paste a design
 - M: toggle schematic/realistic
 - N: show slot numbers
+- R / G: show the reference image / inch grid (Reference menu; or drop an image on the window)
 - Space-drag: pan
 - ⌘/Ctrl + scroll or pinch: zoom
 - ⌘0: fit
@@ -80,14 +84,15 @@ The published site contains `index.html`, `styles.css`, `css/`, `dist/` and `des
 
 ```
 index.html, styles.css, css/   page and styles
-src/model/                     document types, Bézier math, arrangement (lines → pieces), pane identity
+src/model/                     document types, Bézier math, arrangement (lines → pieces), pane identity, quality metrics
+src/kit/                       design kit: arcs, offsets, families, ties, drops; Design builder with paint rules
 src/app/store.ts               state, undo/redo, autosave
 src/view/                      SVG canvas, schematic + realistic rendering
 src/tools/                     editing tools (select, bend, soft drag, pen, shapes)
 src/ui/                        palette, glass picker, files, versions, exports
 src/data/                      glass catalogue (Oceanside codes) and caming options
-tools/                         render.ts, validate.ts (Node CLIs)
-docs/                          FORMAT.md (file format), DESIGN-AGENT.md (agent instructions)
-designs/                       design files (sample + fixtures + your ideas)
+tools/                         build, validate, render, sheet, rectify (Node CLIs); tools/lib/ shared headless rendering
+docs/                          FORMAT.md (file format), KIT.md (design kit), DESIGN-AGENT.md (agent instructions)
+designs/                       design files (sample + fixtures + your ideas); designs/src/ design-kit sources
 test/                          unit tests (*.test.ts) and browser tests (e2e-*.ts)
 ```

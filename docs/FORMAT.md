@@ -178,12 +178,21 @@ Pane hints: `{ "at": [x, y], "slot": n }` assigns the piece **containing point `
 
 ## Drawing good curves (tips for agents)
 
+**Agents: prefer the design kit** (`docs/KIT.md`). It writes this format for you from true arcs, offsets
+and paint rules, so you never tune handles by hand. The tips below are for small hand edits.
+
 - **Handle length ≈ 1/3 of the segment's length**, pointing along the direction the line should travel.
   Much longer handles give loops and overshoots; much shorter ones give near-straight segments with kinks.
 - **Smooth joins:** at an interior anchor, make `in` and `out` point in exactly opposite directions
   (`in = -s × out` for some positive s). Any angle between them shows up as a visible kink in the lead line.
 - **Use few anchors.** A long sweeping S-curve needs only 3 anchors (start, inflection, end). Fewer anchors
   give more graceful lines and easier editing.
+- **Prefer straight lines and true circular arcs** to freeform curves. They read as deliberate and
+  elegant, while hand-tuned handles drift into lumps. To draw an arc of radius `r` that sweeps angle `θ`
+  (at most 90° per segment; split larger arcs), place both anchors on the circle and give each a handle
+  **tangent to the circle**, of length `h = (4/3) · tan(θ/4) · r` (for θ = 90°, h = 0.5523 r). An S-curve
+  is two arcs that share a tangent at the inflection anchor. Nested bands are arcs with a shared centre
+  (or slightly offset centres, for bands that taper).
 - **Run long lines past the frame** (±0.5") instead of ending exactly on the edge.
 - **Mind the pieces:** keep pieces larger than ~1.5 sq in. Avoid long thin slivers (two lines meeting at a
   very shallow angle) and deep inside curves (U shapes tighter than ~1" radius), which glass can't be

@@ -53,6 +53,9 @@ export function render(canvas: Canvas) {
     layers.came.innerHTML = came + core + '</g>';
   }
 
+  drawUnderlay(canvas);
+  drawGrid(canvas);
+
   // ---- labels ----
   let labels = '';
   if (store.ui.showNumbers) {
@@ -64,6 +67,33 @@ export function render(canvas: Canvas) {
   layers.labels.innerHTML = labels;
 
   drawPaneClasses(canvas);
+}
+
+/** The reference image, stretched to the opening. */
+function drawUnderlay(canvas: Canvas) {
+  const u = store.ui.underlay, { width: W, height: H } = store.doc.frame;
+  const el = canvas.layers.underlay;
+  if (!u || !u.visible) { el.innerHTML = ''; el.dataset.key = ''; return; }
+  // Re-creating a large data: URL image on every edit is slow, so only rebuild when it changes.
+  const key = `${u.name}:${u.src.length}:${W}x${H}`;
+  if (el.dataset.key !== key) {
+    el.innerHTML = `<image href="${u.src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
+    el.dataset.key = key;
+  }
+  el.setAttribute('opacity', String(u.opacity));
+}
+
+/** Inch grid: faint every inch, stronger and labelled every 5". */
+function drawGrid(canvas: Canvas) {
+  const el = canvas.layers.grid;
+  if (!store.ui.showGrid) { el.innerHTML = ''; return; }
+  const { width: W, height: H } = store.doc.frame;
+  let minor = '', major = '', text = '';
+  for (let x = 1; x < W; x++) { if (x % 5) minor += `M${x} 0V${H}`; else major += `M${x} 0V${H}`; }
+  for (let y = 1; y < H; y++) { if (y % 5) minor += `M0 ${y}H${W}`; else major += `M0 ${y}H${W}`; }
+  for (let x = 5; x < W; x += 5) text += `<text x="${x}" y="0.75">${x}</text><text x="${x}" y="${H - 0.6}">${x}</text>`;
+  for (let y = 5; y < H; y += 5) text += `<text x="0.8" y="${y}">${y}</text><text x="${W - 0.9}" y="${y}">${y}</text>`;
+  el.innerHTML = `<path class="grid-minor" d="${minor}"/><path class="grid-major" d="${major}"/>${text}`;
 }
 
 /** Highlight/dim/selected classes on pane paths (cheap; no geometry rebuild). */

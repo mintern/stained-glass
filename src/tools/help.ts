@@ -55,6 +55,8 @@ const SECTIONS: [string, [string, string][]][] = [
     [`${CMD}-0`, 'Fit to window'],
     ['M', 'Toggle schematic / realistic'],
     ['N', 'Show slot numbers on panes'],
+    ['R', 'Show / hide the reference image (Reference menu, or drop an image)'],
+    ['G', 'Inch grid'],
     [`${CMD}-Z / Shift-${CMD}-Z`, 'Undo / redo'],
     ['?', 'This help'],
   ]],

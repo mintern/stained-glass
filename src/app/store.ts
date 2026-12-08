@@ -26,6 +26,16 @@ export interface Selection {
   panes: number[];
 }
 
+/** A reference image shown under the lead lines, stretched to fill the opening (for tracing). */
+export interface Underlay {
+  /** Image URL (usually a data: URL). */
+  src: string;
+  name: string;
+  /** 0..1 */
+  opacity: number;
+  visible: boolean;
+}
+
 export interface UIState {
   mode: ViewMode;
   tool: string; // 'select' | 'pen' | 'circle' | 'teardrop' | ...
@@ -39,6 +49,10 @@ export interface UIState {
   softRadius: number;
   /** Status bar message. */
   status: string;
+  /** Reference image for tracing, or null. */
+  underlay: Underlay | null;
+  /** Inch grid with labels every 5". */
+  showGrid: boolean;
 }
 
 export type ChangeKind = 'doc' | 'slots' | 'selection' | 'ui' | 'load';
@@ -57,6 +71,7 @@ export class Store {
   ui: UIState = {
     mode: 'schematic', tool: 'select', hover: null, pinned: null, paintSlot: null,
     showNumbers: false, showLint: false, softRadius: 4, status: '',
+    underlay: null, showGrid: false,
   };
 
   private listeners = new Set<Listener>();

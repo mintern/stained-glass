@@ -1,5 +1,7 @@
-// Validate a design file and report fabrication-relevant facts.
-//   node tools/validate.ts <design.json> [--json] [--strict]
+// Validate a design file and report fabrication-relevant facts and measurable design quality.
+//   node tools/validate.ts <design.json> [--limits limits.json] [--json] [--strict]
+// --limits checks design targets (piece count, colour shares, …; see `Limits` in
+// src/model/quality.ts and docs/DESIGN-AGENT.md) and reports misses as warnings.
 // Exit code: 0 OK (warnings allowed), 1 hard errors (or warnings with --strict), 2 usage.
 import { readFile } from 'node:fs/promises';
 import { normalizeDoc, DocError, FRAME_ID } from '../src/model/doc.ts';
@@ -7,6 +9,7 @@ import { buildArrangement, paneContains } from '../src/model/arrangement.ts';
 import { slotsForDoc } from '../src/model/panes.ts';
 import { dist, nearestOnStroke, polygonArea } from '../src/model/bezier.ts';
 import { findHinges, describeHinge } from '../src/model/hinges.ts';
+import { strokeQuality, colorShares, sizeHistogram, checkLimits, type Limits } from '../src/model/quality.ts';
 
 export interface Report {
   ok: boolean;
@@ -22,7 +25,7 @@ function roundness(outer: [number, number][]): number {
   return p > 0 ? (4 * Math.PI * Math.abs(polygonArea(outer))) / (p * p) : 0;
 }
 
-export function validate(text: string): Report {
+export function validate(text: string, limits?: Limits): Report {
   const errors: string[] = [], warnings: string[] = [];
   let raw: any;
   try { raw = JSON.parse(text); } catch (e) { return { ok: false, errors: [`Not valid JSON: ${(e as Error).message}`], warnings, stats: {} }; }
@@ -65,6 +68,16 @@ export function validate(text: string): Report {
   const hinges = findHinges(doc);
   for (const h of hinges) warnings.push(`${describeHinge(h)} — the panel can fold along unbroken straight lead; curve it, or stagger junctions so lines end against other lines (or ask the fabricator to reinforce it)`);
 
+  // Line elegance: kinks, wobbles, too many direction changes, curves too tight to cut.
+  const fmtP = (p: [number, number]) => `(${p[0].toFixed(1)}, ${p[1].toFixed(1)})`;
+  const quality = doc.strokes.map((s) => strokeQuality(s, doc.frame));
+  for (const q of quality) {
+    for (const k of q.kinks) warnings.push(`kink in "${q.id}" at ${fmtP(k.p)}: the line turns ${k.deg}° abruptly — make the handles collinear (or mark the anchor a corner if it's deliberate)`);
+    if (q.wobbles.length) warnings.push(`wobbly line "${q.id}" near ${fmtP(q.wobbles[0].p)}: its curvature rises and falls within one bend (a lump) — redraw it as one or two clean arcs`);
+    if (q.inflections > 2) warnings.push(`line "${q.id}" changes bending direction ${q.inflections} times — reads as a wiggle; a sweep is one bend or an S (≤ 2)`);
+    if (q.minRadius < 0.75 && q.minRadiusAt) warnings.push(`tight curve in "${q.id}" at ${fmtP(q.minRadiusAt)}: radius ${q.minRadius.toFixed(2)}" — inside curves under ~1" are hard to cut`);
+  }
+
   // Strokes that touch nothing (no pane boundary uses them).
   const used = new Set(arr.panes.flatMap((p) => p.strokes));
   for (const s of doc.strokes) if (!used.has(s.id)) warnings.push(`stroke "${s.id}" doesn't bound any piece (outside the frame, or only dangling)`);
@@ -88,6 +101,10 @@ export function validate(text: string): Report {
   });
 
   const areas = slotted.map((s) => s.pane.area).sort((a, b) => a - b);
+  const shares = colorShares(doc, slotted);
+  const crossings = arr.junctions.filter((j) => j.degree >= 4).length;
+  const median = areas.length ? areas[Math.floor(areas.length / 2)] : 0;
+  if (limits) warnings.push(...checkLimits(limits, { pieces: slotted.length, median, max: areas[areas.length - 1] ?? 0, shares, crossings, quality }));
   const stats = {
     name: doc.name,
     frame: `${W} × ${H} in`,
@@ -96,8 +113,12 @@ export function validate(text: string): Report {
     smallestPieceSqIn: areas.length ? +areas[0].toFixed(2) : null,
     medianPieceSqIn: areas.length ? +areas[Math.floor(areas.length / 2)].toFixed(1) : null,
     largestPieceSqIn: areas.length ? +areas[areas.length - 1].toFixed(1) : null,
+    pieceSizes: sizeHistogram(areas),
     danglingEnds: dangling.length,
     hingeLines: hinges.length,
+    junctions: { T: arr.junctions.filter((j) => j.degree === 3).length, X: crossings },
+    lines: { kinks: quality.reduce((a, q) => a + q.kinks.length, 0), wobbly: quality.filter((q) => q.wobbles.length).length, maxInflections: Math.max(0, ...quality.map((q) => q.inflections)) },
+    colorShares: shares.map((s) => `${s.name} ${(s.share * 100).toFixed(1)}% (${s.pieces})`),
     piecesPerColor: colors,
     piecesPerSlot: Object.fromEntries([...bySlot].sort((a, b) => a[0] - b[0])),
   };
@@ -107,9 +128,12 @@ export function validate(text: string): Report {
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const json = args.includes('--json'), strict = args.includes('--strict');
+  const li = args.indexOf('--limits');
+  const limitsFile = li >= 0 ? args.splice(li, 2)[1] : undefined;
   const file = args.find((a) => !a.startsWith('--'));
-  if (!file) { console.error('usage: node tools/validate.ts <design.json> [--json] [--strict]'); process.exit(2); }
-  const r = validate(await readFile(file, 'utf8'));
+  if (!file) { console.error('usage: node tools/validate.ts <design.json> [--limits limits.json] [--json] [--strict]'); process.exit(2); }
+  const limits = limitsFile ? JSON.parse(await readFile(limitsFile, 'utf8')) as Limits : undefined;
+  const r = validate(await readFile(file, 'utf8'), limits);
   if (json) console.log(JSON.stringify(r, null, 2));
   else {
     for (const [k, v] of Object.entries(r.stats)) console.log(`${k}: ${Array.isArray(v) ? v.join('; ') : typeof v === 'object' ? JSON.stringify(v) : v}`);

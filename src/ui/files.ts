@@ -5,6 +5,7 @@ import { DocError, emptyDoc, normalizeDoc } from '../model/doc.ts';
 import { isTyping, type Canvas } from '../view/canvas.ts';
 import { createVersionsPanel, snapshotBeforeReplace } from './versions.ts';
 import { downloadBlob, exportPNG, exportScaleSVG, safeFilename } from './export.ts';
+import { setUnderlayFromFile } from './reference.ts';
 
 // Minimal typing for the File System Access API (Chromium only).
 interface FileHandle { name: string; createWritable(): Promise<{ write(d: Blob | string): Promise<void>; close(): Promise<void> }> }
@@ -128,7 +129,7 @@ export function installFiles(host: HTMLElement, canvas: Canvas): void {
     loadText(text, 'Pasted design');
   });
 
-  // Drag and drop a .json file onto the window.
+  // Drag and drop a .json file (a design) or an image (a reference to trace) onto the window.
   window.addEventListener('dragover', (e) => {
     if (!e.dataTransfer?.types.includes('Files')) return;
     e.preventDefault();
@@ -140,7 +141,8 @@ export function installFiles(host: HTMLElement, canvas: Canvas): void {
     const f = e.dataTransfer?.files?.[0];
     if (!f) return;
     e.preventDefault();
-    await loadFile(f);
+    if (f.type.startsWith('image/')) await setUnderlayFromFile(f);
+    else await loadFile(f);
   });
 
   installRename();

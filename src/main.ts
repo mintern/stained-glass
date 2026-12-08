@@ -5,6 +5,7 @@ import { installRenderer } from './view/render.ts';
 import { installTools } from './tools/index.ts';
 import { installPalette } from './ui/palette.ts';
 import { installFiles } from './ui/files.ts';
+import { installReference } from './ui/reference.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -15,6 +16,7 @@ async function main() {
   installPalette($('palette'));
   installFiles($('file-actions'), canvas);
   installViewActions(canvas);
+  installReference($('view-actions'));
   installGlobalKeys(canvas);
 
   // Initial design: ?design=path.json, else autosave, else the sample.

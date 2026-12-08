@@ -10,7 +10,11 @@ export interface Layers {
   /** Light/backdrop behind the glass (realistic mode, later: photo simulation). */
   backdrop: SVGGElement;
   panes: SVGGElement;
+  /** Reference image for tracing (over the glass, under the lead). */
+  underlay: SVGGElement;
   came: SVGGElement;
+  /** Inch grid (for reading coordinates off a reference). */
+  grid: SVGGElement;
   labels: SVGGElement;
   /** Selection, handles, hover feedback, lint markers (owned by tools). */
   overlay: SVGGElement;
@@ -41,7 +45,9 @@ export class Canvas {
       defs: mk('defs', 'defs'),
       backdrop: mk('g', 'layer-backdrop'),
       panes: mk('g', 'layer-panes'),
+      underlay: mk('g', 'layer-underlay'),
       came: mk('g', 'layer-came'),
+      grid: mk('g', 'layer-grid'),
       labels: mk('g', 'layer-labels'),
       overlay: mk('g', 'layer-overlay'),
     };
