@@ -1,6 +1,7 @@
 // Document creation, validation/normalisation, and attachment resolution.
 import type { DesignDoc, Stroke, Vec, GlassColor, Slot } from './types.ts';
 import { evalStroke, nearestOnStroke, segmentCount } from './bezier.ts';
+import { refreshFromCatalog, colorFromPreset, presetById } from '../data/glass-catalog.ts';
 
 export const FORMAT = 'stained-glass-design/1' as const;
 export const FRAME_ID = 'frame';
@@ -8,13 +9,14 @@ export const FRAME_ID = 'frame';
 /** Default glass opening in inches (a full-lite entry door). */
 export const DEFAULT_FRAME = { width: 25.875, height: 55.938 };
 
+const catalogColor = (id: string, glass: string, name: string) => ({ ...colorFromPreset(presetById(glass)!, id), name });
 export const DEFAULT_COLORS: GlassColor[] = [
-  { id: 'c1', name: 'Ruby Red', hex: '#9e1020', texture: 'waterglass', opacity: 0.05 },
-  { id: 'c2', name: 'Steel Blue', hex: '#2f5f7a', texture: 'waterglass', opacity: 0.05 },
-  { id: 'c3', name: 'Pale Amber', hex: '#e8c27a', texture: 'smooth', opacity: 0 },
-  { id: 'c4', name: 'Clear', hex: '#eef3f3', texture: 'waterglass', opacity: 0 },
-  { id: 'c5', name: 'Pale Gray', hex: '#c9cccc', texture: 'smooth', opacity: 0 },
-  { id: 'c6', name: 'Sea Green', hex: '#7fa89c', texture: 'waterglass', opacity: 0.05 },
+  catalogColor('c1', 'oc:152W', 'Ruby Red'),
+  catalogColor('c2', 'steel-blue-waterglass', 'Steel Blue'),
+  catalogColor('c3', 'pale-amber-smooth-transparent', 'Pale Amber'),
+  catalogColor('c4', 'clear-waterglass', 'Clear'),
+  catalogColor('c5', 'pale-gray-smooth', 'Pale Gray'),
+  catalogColor('c6', 'sea-green-waterglass', 'Sea Green'),
 ];
 
 export function defaultSlots(n = 12): Slot[] {
@@ -104,6 +106,8 @@ export function normalizeDoc(input: unknown): DesignDoc {
     if (typeof c.id !== 'string' || !/^#[0-9a-f]{6}$/i.test(c.hex ?? '')) throw new DocError(`Bad colour entry: ${JSON.stringify(c)}`);
     c.texture ??= 'smooth';
     c.name ??= c.id;
+    // A named catalogue glass looks like the catalogue says (its hex is a fallback for other tools).
+    refreshFromCatalog(c);
   }
   const colorIds = new Set(doc.colors.map((c) => c.id));
   for (const s of doc.slots) if (!colorIds.has(s.color)) s.color = doc.colors[0].id;

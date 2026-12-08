@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateTile, TILE_PX } from '../src/view/glass-textures.ts';
-import { STANDARD, FAMILIES, TEXTURES, availability, presetById, mixPreset, colorFromPreset, colorAvailability } from '../src/data/glass-catalog.ts';
+import { STANDARD, FAMILIES, TEXTURES, availability, presetById, mixPreset, colorFromPreset, colorAvailability, familyById } from '../src/data/glass-catalog.ts';
 import { CAMING_PRODUCTS, matchProduct } from '../src/data/caming.ts';
 import type { TextureId } from '../src/model/types.ts';
 
@@ -62,4 +62,35 @@ test('colours without a catalogue id are matched by name', async () => {
   assert.equal(presetForColor(c)?.code, '538-4W');
   assert.equal(colorAvailability(c), 'standard');
   assert.equal(colorAvailability({ id: 'x', name: 'Mystery', hex: '#123456', texture: 'smooth' }), 'ask');
+});
+
+test('oceanside: families keep their pre-import ids, and products resolve by id and code', async () => {
+  const { OCEANSIDE_PRESETS, productsOf } = await import('../src/data/glass-catalog.ts');
+  const legacy = ['clear', 'pearl-white', 'white-opal', 'clear-white', 'white-lt-amber', 'white-med-amber', 'pale-gray', 'pale-amber',
+    'medium-amber', 'yellow', 'bronze', 'cherry-red', 'ruby-red', 'pale-purple', 'light-purple', 'grape', 'pale-blue', 'light-blue',
+    'deep-aqua', 'medium-blue', 'dark-blue', 'steel-blue', 'steel-blue-white', 'sea-green', 'moss-green', 'medium-green',
+    'deep-olive', 'amber-green-white', 'black'];
+  for (const id of legacy) assert.ok(familyById(id), id);
+  assert.ok(FAMILIES.length > 150, `${FAMILIES.length} families`);
+  assert.equal(new Set(FAMILIES.map((f) => f.id)).size, FAMILIES.length, 'unique family ids');
+  assert.equal(new Set(OCEANSIDE_PRESETS.map((p) => p.id)).size, OCEANSIDE_PRESETS.length, 'unique product ids');
+  for (const f of FAMILIES) assert.match(f.hex, /^#[0-9a-f]{6}$/, f.name);
+  assert.equal(presetById('oc:110-8A')?.name, 'Medium Amber Artique');
+  assert.equal(presetById('110-8A')?.id, 'oc:110-8A');
+  assert.equal(presetById('152A')?.id, 'ruby-red-artique', 'a code in the standard selection resolves to it');
+  assert.equal(availability('medium-amber', 'artique'), 'manufacturer');
+  assert.equal(availability('steel-blue', 'artique'), 'standard');
+  assert.equal(mixPreset('ruby-red', 'krinkle').code, undefined, 'no made-up codes');
+  assert.ok(productsOf('clear').some((p) => p.code === '100HS' && p.textureScale));
+});
+
+test('a colour naming a catalogue glass takes the catalogue look on load', async () => {
+  const { normalizeDoc } = await import('../src/model/doc.ts');
+  const doc = normalizeDoc({ colors: [
+    { id: 'a', name: 'Ruby', glass: 'ruby-red-artique', hex: '#000000', texture: 'smooth' },
+    { id: 'b', name: 'Mine', hex: '#123456', texture: 'smooth' },
+  ] });
+  assert.equal(doc.colors[0].hex, familyById('ruby-red')!.hex);
+  assert.equal(doc.colors[0].texture, 'artique');
+  assert.equal(doc.colors[1].hex, '#123456');
 });

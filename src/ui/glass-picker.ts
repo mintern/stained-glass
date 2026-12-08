@@ -1,12 +1,13 @@
 // Glass picker: choose the glass for one palette colour. Every slot using the colour updates.
-// Three ways to choose: standard-selection presets, mix any colour family with any texture
-// (flagged when not in the standard selection), or a fully custom colour/texture.
+// Three ways to choose: standard-selection presets, any Oceanside colour in any texture (flagged when
+// not in the standard selection, and more strongly when Oceanside doesn't make that texture), or a
+// fully custom colour/texture.
 import type { GlassColor, TextureId } from '../model/types.ts';
 import { store } from '../app/store.ts';
 import { swatchURL } from '../view/glass-textures.ts';
 import {
-  STANDARD, FAMILIES, TEXTURES, presetById, presetForColor, familyById, mixPreset, colorFromPreset, availability,
-  colorAvailability, AVAILABILITY_TEXT, textureInfo, type GlassPreset,
+  STANDARD, FAMILIES, TEXTURES, presetById, presetForColor, familyById, mixPreset, colorFromPreset, presetAvailability,
+  productsOf, colorAvailability, AVAILABILITY_TEXT, textureInfo, type GlassPreset, type GlassFamily,
 } from '../data/glass-catalog.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -73,7 +74,7 @@ export function openGlassPicker(id: string) {
       <header class="gp-head"></header>
       <nav class="gp-tabs" role="tablist">
         <button type="button" data-tab="standard" role="tab">Standard glass</button>
-        <button type="button" data-tab="mix" role="tab">Mix colour + texture</button>
+        <button type="button" data-tab="mix" role="tab">All Oceanside colours</button>
         <button type="button" data-tab="custom" role="tab">Custom</button>
         <input type="search" class="gp-search" placeholder="Search glass…" aria-label="Search glass">
       </nav>
@@ -117,7 +118,7 @@ function renderBody() {
   const c = current()!;
   const item = (p: GlassPreset) => {
     const on = c.glass === p.id;
-    const av = p.standard ? 'standard' : availability(p.family, p.texture);
+    const av = presetAvailability(p);
     return `<button type="button" class="gp-item ${on ? 'on' : ''}" data-preset="${esc(p.id)}" title="${esc(p.name)}${p.note ? ` — ${p.note}` : ''}${p.backer ? ' · can be a tempered backer' : ''}">
       <img data-look="${lookAttr(presetLook(p))}" alt="">
       <span class="gp-item-name">${esc(p.name)}</span>
@@ -138,14 +139,33 @@ function renderBody() {
   } else if (tab === 'mix') {
     const fams = FAMILIES.filter((f) => matches(`${f.name} ${f.code ?? ''} ${f.group}`));
     const fam = familyById(mixFamily) ?? FAMILIES[0];
+    const chip = (f: GlassFamily) => `<button type="button" class="gp-fam ${f.id === fam.id ? 'on' : ''}" data-family="${f.id}" title="${esc(f.name)}${f.code ? ` (${f.code})` : ''}">
+        <img data-look="${lookAttr({ hex: f.hex, texture: 'smooth', opacity: f.opacity })}" alt=""><span>${esc(f.name)}${f.code ? `<small>${esc(f.code)}</small>` : ''}</span></button>`;
+    const section = (title: string, list: GlassFamily[]) => list.length ? `<h4>${title}</h4><div class="gp-fams">${list.map(chip).join('')}</div>` : '';
+    const made = productsOf(fam.id);
+    const madeLooks = new Set(made.filter((p) => !p.textureScale).map((p) => p.texture));
+    // Brochure glass in this colour at the same look as an Oceanside product replaces it (same glass).
+    const shown = made.map((p) => (p.textureScale ? p : mixPreset(fam.id, p.texture)));
+    for (const p of STANDARD) if (p.family === fam.id && !shown.includes(p) && !madeLooks.has(p.texture)) shown.push(p);
+    // Opalescent and wispy are kinds of sheet, not textures you could ask for in another colour.
+    const others = TEXTURES.filter((t) => t.id !== 'opalescent' && t.id !== 'wispy' && !shown.some((p) => p.texture === t.id))
+      .map((t) => mixPreset(fam.id, t.id));
     body.innerHTML = `
-      <p class="pal-note">Pick a colour, then a texture. Oceanside, a major art-glass maker, makes most colours in several textures, so combinations outside the standard selection can often be ordered. Confirm with your fabricator.</p>
-      <h4>Colour</h4>
-      <div class="gp-fams">${fams.map((f) => `<button type="button" class="gp-fam ${f.id === fam.id ? 'on' : ''}" data-family="${f.id}" title="${esc(f.name)}${f.code ? ` (${f.code})` : ''}">
-        <img data-look="${lookAttr({ hex: f.hex, texture: 'smooth', opacity: f.opacity })}" alt=""><span>${esc(f.name)}</span></button>`).join('')}</div>
-      <h4>${esc(fam.name)} in…</h4>
-      <div class="gp-grid">${TEXTURES.map((t) => item(mixPreset(fam.id, t.id))).join('')}</div>
-      <p class="pal-legend"><span class="avail avail-standard"></span>Standard <span class="avail avail-manufacturer"></span>Made by Oceanside, ask your fabricator <span class="avail avail-ask"></span>Ask your fabricator</p>`;
+      <p class="pal-note">Oceanside's full sheet-glass line, coloured from their backlit swatch photos (screens vary, so check real samples). Pick a colour, then a texture. Anything outside the standard selection needs confirming with your fabricator.</p>
+      <div class="gp-oc">
+        <div class="gp-oc-colours">
+          ${section('Transparent', fams.filter((f) => f.opacity < 0.3))}
+          ${section('Opalescent, streaky &amp; wispy', fams.filter((f) => f.opacity >= 0.3))}
+          ${fams.length ? '' : '<p class="pal-note">No colour matches.</p>'}
+        </div>
+        <aside class="gp-oc-textures">
+          <h4>${esc(fam.name)}${fam.code ? ` <small>${esc(fam.code)}</small>` : ''}</h4>
+          ${shown.length ? `<div class="gp-grid">${shown.map(item).join('')}</div>` : ''}
+          <h4 class="gp-other">Other textures <small>not in Oceanside's line</small></h4>
+          <div class="gp-grid">${others.map(item).join('')}</div>
+        </aside>
+      </div>
+      <p class="pal-legend"><span class="avail avail-standard"></span>Standard <span class="avail avail-manufacturer"></span>In Oceanside's line, ask your fabricator <span class="avail avail-ask"></span>Not listed by Oceanside</p>`;
   } else {
     body.innerHTML = `
       <p class="pal-note">Any colour and texture. Useful for exploring; you'll need to find a real glass that matches.</p>

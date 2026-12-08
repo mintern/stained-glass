@@ -80,6 +80,20 @@ The workflow in `.github/workflows/pages.yml` type-checks, tests, builds and pub
 
 The published site contains `index.html`, `styles.css`, `css/`, `dist/` and `designs/`. Remember that a public Pages site is public, including any designs you commit to `designs/`.
 
+## Glass colours
+
+`src/data/oceanside-glass.ts` lists every colour in Oceanside's sheet-glass line, the textures each is
+made in, and a colour measured from Oceanside's backlit swatch photo. To refresh it, save
+https://www.oceansideglass.com/collections/sheet-glass (scroll to load every product, then save as
+"Web page, complete") and run:
+
+```sh
+node tools/import-oceanside.ts "path/to/Sheet Glass – Oceanside Glass™.html"
+```
+
+It needs ImageMagick (`magick`); on macOS, `sips` decodes the AVIF swatches if ImageMagick can't.
+Designs that name a catalogue glass (`glass` in a colour) pick up refreshed colours when loaded.
+
 ## Layout
 
 ```
@@ -90,8 +104,8 @@ src/app/store.ts               state, undo/redo, autosave
 src/view/                      SVG canvas, schematic + realistic rendering
 src/tools/                     editing tools (select, bend, soft drag, pen, shapes)
 src/ui/                        palette, glass picker, files, versions, exports
-src/data/                      glass catalogue (Oceanside codes) and caming options
-tools/                         build, validate, render, sheet, rectify (Node CLIs); tools/lib/ shared headless rendering
+src/data/                      glass catalogue (Oceanside's full sheet-glass line) and caming options
+tools/                         build, validate, render, sheet, rectify, import-oceanside (Node CLIs); tools/lib/ shared headless rendering
 docs/                          FORMAT.md (file format), KIT.md (design kit), DESIGN-AGENT.md (agent instructions)
 designs/                       design files (sample + fixtures + your ideas); designs/src/ design-kit sources
 test/                          unit tests (*.test.ts) and browser tests (e2e-*.ts)

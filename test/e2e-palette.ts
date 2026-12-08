@@ -111,15 +111,23 @@ try {
     assert.deepEqual(fills, expected);
   });
 
-  await step('glass picker: mix tab flags non-standard combos', async () => {
+  await step('glass picker: Oceanside tab flags non-standard combos', async () => {
     await page.locator('dialog.glass-picker [data-tab="mix"]').click();
     await page.locator('dialog.glass-picker [data-family="ruby-red"]').click();
     await page.waitForTimeout(400);
     await shot('picker-mix', 'dialog.glass-picker');
-    await page.locator('dialog.glass-picker [data-preset="mix:ruby-red:waterglass"]').click();
-    const text = await page.locator('dialog.glass-picker .gp-avail').textContent();
-    assert.match(text ?? '', /Confirm with your fabricator/);
+    await page.locator('dialog.glass-picker [data-preset="oc:152W"]').click();
+    let text = await page.locator('dialog.glass-picker .gp-avail').textContent();
+    assert.match(text ?? '', /Oceanside's current line.*Confirm with your fabricator/);
     assert.equal(await S(`return store.doc.colors.find(c => c.id === 'c2').name`), 'Ruby Red Waterglass');
+    await page.locator('dialog.glass-picker [data-preset="mix:ruby-red:krinkle"]').click();
+    text = await page.locator('dialog.glass-picker .gp-avail').textContent();
+    assert.match(text ?? '', /Not in the standard selection/);
+    // Search narrows the colour list.
+    await page.locator('dialog.glass-picker .gp-search').fill('topaz');
+    assert.equal(await page.locator('dialog.glass-picker .gp-fam').count(), 2);
+    await shot('picker-mix-search', 'dialog.glass-picker');
+    await page.locator('dialog.glass-picker .gp-search').fill('');
   });
 
   await step('glass picker: rename and custom', async () => {

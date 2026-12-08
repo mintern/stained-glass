@@ -1,4 +1,6 @@
 // Stained-glass catalogue: a standard selection of common art glass, modelled as colour families × textures.
+// The families are Oceanside's full sheet-glass line (src/data/oceanside-glass.ts, generated from their
+// listing by tools/import-oceanside.ts), with the textures each colour is actually made in.
 //
 // Codes follow Oceanside Glass & Tile's numbering (formerly Spectrum Glass): e.g. 110-8W =
 // series 1 (transparent), colour 1 (amber), intensity 0.8 (pale), texture W (Waterglass).
@@ -7,9 +9,10 @@
 // Most colours are made in several textures, so any colour + texture can be *requested*; only the
 // standard-selection entries are commonly stocked. Others are flagged "confirm with your fabricator".
 //
-// Colours are hand-estimated *transmitted* (backlit) colours estimated from product photos; they are
-// approximations for design, not colour-accurate references.
+// Colours are measured from Oceanside's backlit swatch photos; they are approximations for design,
+// not colour-accurate references.
 import type { GlassColor, TextureId } from '../model/types.ts';
+import { OCEANSIDE, type OceansideProduct } from './oceanside-glass.ts';
 
 export interface GlassFamily {
   id: string;
@@ -19,9 +22,11 @@ export interface GlassFamily {
   hex: string;
   /** 0 clear … 1 opaque. */
   opacity: number;
-  group: 'clear' | 'white' | 'gray' | 'amber' | 'yellow' | 'red' | 'purple' | 'blue' | 'green' | 'brown' | 'black';
-  /** Textures Oceanside lists for this colour (from their art glass catalogue), when known. */
+  group: 'clear' | 'white' | 'gray' | 'amber' | 'yellow' | 'orange' | 'red' | 'pink' | 'purple' | 'blue' | 'green' | 'brown' | 'black';
+  /** Textures Oceanside makes this colour in. */
   madeIn?: TextureId[];
+  /** Oceanside's products in this colour. */
+  products?: OceansideProduct[];
 }
 
 export interface TextureInfo { id: TextureId; name: string; suffix?: string; note: string }
@@ -47,37 +52,30 @@ export const TEXTURES: TextureInfo[] = [
 
 export const textureInfo = (id: TextureId) => TEXTURES.find((t) => t.id === id) ?? TEXTURES[0];
 
-export const FAMILIES: GlassFamily[] = [
-  { id: 'clear', name: 'Clear', code: '100', hex: '#eef2f0', opacity: 0, group: 'clear' },
-  { id: 'pearl-white', name: 'Pearl & White Opalescent', hex: '#f2efe8', opacity: 0.8, group: 'white' },
-  { id: 'white-opal', name: 'Solid White Opalescent', code: '200', hex: '#f6f5f1', opacity: 0.95, group: 'white' },
-  { id: 'clear-white', name: 'Clear & White Semi Translucent', code: '309', hex: '#eceeea', opacity: 0.5, group: 'white' },
-  { id: 'white-lt-amber', name: 'White & Light Amber Opalescent', code: '315-1', hex: '#f0dcbd', opacity: 0.8, group: 'white' },
-  { id: 'white-med-amber', name: 'White & Medium Amber Opalescent', code: '315-2', hex: '#e9c9a0', opacity: 0.8, group: 'white' },
-  { id: 'pale-gray', name: 'Pale Gray', code: '180-8', hex: '#c8c9c4', opacity: 0, group: 'gray', madeIn: ['smooth', 'artique', 'waterglass', 'rough-rolled'] },
-  { id: 'pale-amber', name: 'Pale Amber', code: '110-2', hex: '#ecd096', opacity: 0, group: 'amber', madeIn: ['smooth', 'artique', 'waterglass', 'rough-rolled'] },
-  { id: 'medium-amber', name: 'Medium Amber', code: '110-8', hex: '#d98e22', opacity: 0, group: 'amber', madeIn: ['smooth', 'artique', 'waterglass', 'rough-rolled'] },
-  { id: 'yellow', name: 'Yellow', code: '161', hex: '#e6c51c', opacity: 0, group: 'yellow' },
-  { id: 'bronze', name: 'Bronze', code: '518-1', hex: '#9c7a66', opacity: 0, group: 'brown' },
-  { id: 'cherry-red', name: 'Cherry Red', code: '151', hex: '#c8121f', opacity: 0, group: 'red', madeIn: ['smooth', 'waterglass', 'rough-rolled'] },
-  { id: 'ruby-red', name: 'Ruby Red', code: '152', hex: '#9e0c20', opacity: 0, group: 'red', madeIn: ['smooth', 'artique', 'waterglass', 'rough-rolled', 'granite'] },
-  { id: 'pale-purple', name: 'Pale Purple', code: '140-8', hex: '#c6a8b6', opacity: 0, group: 'purple' },
-  { id: 'light-purple', name: 'Light Purple', code: '142', hex: '#7c3152', opacity: 0, group: 'purple' },
-  { id: 'grape', name: 'Grape', code: '543-2', hex: '#5f4b8f', opacity: 0, group: 'purple', madeIn: ['smooth', 'artique', 'waterglass', 'rough-rolled'] },
-  { id: 'pale-blue', name: 'Pale Blue', code: '130-8', hex: '#bccde2', opacity: 0, group: 'blue', madeIn: ['smooth', 'artique', 'waterglass', 'rough-rolled'] },
-  { id: 'light-blue', name: 'Light Blue', code: '132', hex: '#3f90d8', opacity: 0, group: 'blue' },
-  { id: 'deep-aqua', name: 'Deep Aqua', code: '533-3', hex: '#1b80a8', opacity: 0, group: 'blue' },
-  { id: 'medium-blue', name: 'Medium Blue', code: '134', hex: '#1d5fc6', opacity: 0, group: 'blue' },
-  { id: 'dark-blue', name: 'Dark Blue', code: '136', hex: '#15239c', opacity: 0, group: 'blue' },
-  { id: 'steel-blue', name: 'Steel Blue', code: '538-4', hex: '#3b6c86', opacity: 0, group: 'blue', madeIn: ['smooth', 'artique', 'waterglass'] },
-  { id: 'steel-blue-white', name: 'Steel Blue & White', code: '838-94', hex: '#4b7790', opacity: 0.55, group: 'blue' },
-  { id: 'sea-green', name: 'Sea Green', code: '528-1', hex: '#8fb4a5', opacity: 0, group: 'green' },
-  { id: 'moss-green', name: 'Moss Green', code: '526-2', hex: '#86a024', opacity: 0, group: 'green' },
-  { id: 'medium-green', name: 'Medium Green', code: '123', hex: '#20893d', opacity: 0, group: 'green' },
-  { id: 'deep-olive', name: 'Deep Olive Streaky', hex: '#334d1f', opacity: 0.1, group: 'green' },
-  { id: 'amber-green-white', name: 'Amber, Green & White', code: '621-7', hex: '#cbc596', opacity: 0.5, group: 'green' },
-  { id: 'black', name: 'Solid Black Opalescent', hex: '#121212', opacity: 1, group: 'black' },
-];
+/** Family ids that predate the Oceanside import (saved designs use them), by Oceanside colour code. */
+const LEGACY_IDS: Record<string, string> = {
+  '100': 'clear', '200': 'white-opal', '309': 'clear-white', '315-1': 'white-lt-amber', '315-2': 'white-med-amber',
+  '838-94': 'steel-blue-white', '422-1': 'deep-olive', '621-7': 'amber-green-white', '1009': 'black',
+};
+
+function buildFamilies(): GlassFamily[] {
+  const used = new Set<string>();
+  const fams = OCEANSIDE.map((c): GlassFamily => {
+    let id = LEGACY_IDS[c.code] ?? slug(c.name);
+    if (used.has(id)) id = `${id}-${slug(c.code)}`;
+    used.add(id);
+    return {
+      id, name: c.name, code: c.code, hex: c.hex, opacity: c.opacity, group: c.group as GlassFamily['group'],
+      madeIn: [...new Set(c.products.map((p) => p.texture))], products: c.products,
+    };
+  });
+  // In the standard selection but not identifiable in Oceanside's line.
+  fams.push({ id: 'pearl-white', name: 'Pearl & White Opalescent', hex: '#f2efe8', opacity: 0.8, group: 'white' });
+  return fams;
+}
+
+/** Every Oceanside sheet-glass colour (in their listing order), plus standard-selection extras. */
+export const FAMILIES: GlassFamily[] = buildFamilies();
 
 export interface GlassPreset {
   id: string;
@@ -175,8 +173,30 @@ export const STANDARD: GlassPreset[] = [
   P('Light Purple Artique', 'light-purple', 'artique'),
 ];
 
-export const familyById = (id: string) => FAMILIES.find((f) => f.id === id);
-export const presetById = (id: string) => STANDARD.find((p) => p.id === id) ?? mixFromId(id);
+const FAMILY_BY_ID = new Map(FAMILIES.map((f) => [f.id, f]));
+export const familyById = (id: string) => FAMILY_BY_ID.get(id);
+
+/** Display name of an Oceanside product, e.g. "Ruby Red Waterglass", "Clear Cord", "Pewter Opal". */
+function productName(f: GlassFamily, p: OceansideProduct) {
+  if (p.texture === 'opalescent' || p.texture === 'wispy') return f.name;
+  if (p.texture === 'baroque' && f.code !== '100') return `${f.name} Baroque`;
+  return `${f.name} ${p.label ?? textureInfo(p.texture).name}`;
+}
+
+/** Every Oceanside product, id "oc:<code>" (e.g. oc:152W). */
+export const OCEANSIDE_PRESETS: GlassPreset[] = FAMILIES.flatMap((f) => (f.products ?? []).map((p) => {
+  const preset: GlassPreset = { id: `oc:${p.code}`, name: productName(f, p), family: f.id, texture: p.texture, standard: false, code: p.code };
+  if (p.textureScale) preset.textureScale = p.textureScale;
+  return preset;
+}));
+const OC_BY_ID = new Map(OCEANSIDE_PRESETS.map((p) => [p.id, p]));
+
+/** Oceanside products in a family. */
+export const productsOf = (familyId: string) => OCEANSIDE_PRESETS.filter((p) => p.family === familyId);
+
+/** A preset by id ("ruby-red-artique", "oc:152W", "mix:ruby-red:krinkle") or by Oceanside code ("152W"). */
+export const presetById = (id: string) =>
+  STANDARD.find((p) => p.id === id) ?? OC_BY_ID.get(id) ?? mixFromId(id) ?? STANDARD.find((p) => p.code === id) ?? OC_BY_ID.get(`oc:${id}`);
 
 export type Availability = 'standard' | 'manufacturer' | 'ask';
 
@@ -187,26 +207,50 @@ export function availability(familyId: string, texture: TextureId): Availability
   return 'ask';
 }
 
+/** Availability of a specific preset (an Oceanside product at its own scale counts as made). */
+export function presetAvailability(p: GlassPreset): Availability {
+  if (p.standard) return 'standard';
+  if (p.id.startsWith('oc:') && p.textureScale) return 'manufacturer';
+  return availability(p.family, p.texture);
+}
+
 export const AVAILABILITY_TEXT: Record<Availability, string> = {
   standard: 'In the standard selection',
-  manufacturer: 'Made by Oceanside in this texture; not in the standard selection. Confirm with your fabricator.',
+  manufacturer: 'In Oceanside\'s current line; not in the standard selection. Confirm with your fabricator.',
   ask: 'Not in the standard selection. Confirm availability with your fabricator.',
 };
 
-/** A non-standard combination, id "mix:<family>:<texture>". */
+/**
+ * A family in a texture: the standard-selection glass if there is one, else Oceanside's product, else
+ * a hypothetical combination with id "mix:<family>:<texture>" (no code, since Oceanside doesn't list it).
+ */
 export function mixPreset(familyId: string, texture: TextureId): GlassPreset {
-  const existing = STANDARD.find((p) => p.family === familyId && p.texture === texture && !p.textureScale);
+  const sameLook = (p: GlassPreset) => p.family === familyId && p.texture === texture && !p.textureScale;
+  const existing = STANDARD.find(sameLook) ?? OCEANSIDE_PRESETS.find(sameLook);
   if (existing) return existing;
   const fam = familyById(familyId)!;
-  const tex = textureInfo(texture);
-  const code = fam.code && tex.suffix ? `${fam.code}${tex.suffix}` : undefined;
-  return { id: `mix:${familyId}:${texture}`, name: `${fam.name} ${tex.name}`, family: familyId, texture, standard: false, code };
+  return { id: `mix:${familyId}:${texture}`, name: `${fam.name} ${textureInfo(texture).name}`, family: familyId, texture, standard: false };
 }
 
 function mixFromId(id: string): GlassPreset | undefined {
   const m = /^mix:([^:]+):([^:]+)$/.exec(id);
   if (!m || !familyById(m[1]) || !TEXTURES.some((t) => t.id === m[2])) return undefined;
   return mixPreset(m[1], m[2] as TextureId);
+}
+
+/**
+ * Bring a palette colour that names a catalogue glass up to date with the catalogue's look (colour,
+ * opacity, texture). Returns false, leaving it alone, when `glass` isn't in the catalogue.
+ */
+export function refreshFromCatalog(c: GlassColor): boolean {
+  const p = c.glass ? presetById(c.glass) : undefined;
+  if (!p) return false;
+  const fam = familyById(p.family)!;
+  c.hex = fam.hex;
+  c.opacity = fam.opacity;
+  c.texture = p.texture;
+  if (p.textureScale) c.textureScale = p.textureScale; else delete c.textureScale;
+  return true;
 }
 
 /** Build a palette colour from a catalogue preset (keeps the colour's id). */
@@ -231,6 +275,5 @@ export function presetForColor(c: GlassColor): GlassPreset | undefined {
 /** Availability for a palette colour (custom colours = 'ask'). */
 export function colorAvailability(c: GlassColor): Availability {
   const p = presetForColor(c);
-  if (!p) return 'ask';
-  return p.standard ? 'standard' : availability(p.family, p.texture);
+  return p ? presetAvailability(p) : 'ask';
 }
