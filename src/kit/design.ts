@@ -12,7 +12,7 @@ import { buildArrangement, type Pane } from '../model/arrangement.ts';
 import { nearestOnStroke, pointInPolygon, flattenStroke } from '../model/bezier.ts';
 import { FRAME_ID, normalizeDoc } from '../model/doc.ts';
 import {
-  STANDARD, FAMILIES, TEXTURES, colorFromPreset, mixPreset, presetById, type GlassPreset,
+  STANDARD, OCEANSIDE_PRESETS, FAMILIES, TEXTURES, colorFromPreset, mixPreset, presetById, presetAvailability, type GlassPreset,
 } from '../data/glass-catalog.ts';
 import { KitError, Path, frameRect } from './geom.ts';
 
@@ -132,7 +132,7 @@ export class Design {
     if (this.colors.some((c) => c.id === id)) throw new KitError(`duplicate colour id "${id}"`);
     const c = resolveGlass(id, query);
     const preset = c.glass ? presetById(c.glass) : undefined;
-    if (!preset?.standard) this.nonStandard.push(c.name);
+    if (!preset || presetAvailability(preset) !== 'standard') this.nonStandard.push(c.name);
     this.colors.push(c);
     return this;
   }
@@ -263,12 +263,14 @@ export function resolveGlass(id: string, q: GlassQuery): GlassColor {
     if (q.textureScale) preset = { ...preset, textureScale: q.textureScale };
   } else {
     const n = norm(q);
-    preset = STANDARD.find((p) => norm(p.name) === n)
+    // Standard selection first, then Oceanside's line (e.g. "Medium Amber Artique", "110-8A").
+    const named = [...STANDARD, ...OCEANSIDE_PRESETS];
+    preset = named.find((p) => norm(p.name) === n)
       ?? presetById(q)
-      ?? STANDARD.find((p) => p.code && norm(p.code) === n);
+      ?? named.find((p) => p.code && norm(p.code) === n);
     if (!preset) {
       const words = n.split(' ');
-      const close = STANDARD.filter((p) => words.some((w) => w.length > 2 && norm(p.name).includes(w))).map((p) => p.name);
+      const close = [...new Set(named.filter((p) => words.some((w) => w.length > 2 && norm(p.name).includes(w))).map((p) => p.name))];
       throw new KitError(`no glass named "${q}".${close.length ? ` Did you mean: ${close.slice(0, 8).join('; ')}?` : ''} Or use { family, texture } for a non-standard combination.`);
     }
   }

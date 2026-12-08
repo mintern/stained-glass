@@ -36,9 +36,11 @@ documents) as private: never upload or share it.
 - Pin down the opening size (the app's default is 25.875 × 55.938 in; change `frame` if theirs differs),
   which way the glass faces, how much privacy they want, the surroundings (door finish, exterior and
   interior colours), the colours they love, and anything they've already rejected.
-- `src/data/glass-catalog.ts` has the glass catalogue as data, including codes and textures. Prefer
-  standard-selection glass. Colour+texture combinations outside it are possible but must be flagged
-  "confirm with the fabricator".
+- `src/data/glass-catalog.ts` has the glass catalogue as data: the fabricator's standard selection
+  (`STANDARD`) and Oceanside's full sheet-glass line (`FAMILIES`, `OCEANSIDE_PRESETS`, generated into
+  `src/data/oceanside-glass.ts` with colours measured from Oceanside's swatch photos). Prefer
+  standard-selection glass. Anything else must be flagged "confirm with the fabricator": a product in
+  Oceanside's line is likely obtainable; a colour+texture Oceanside doesn't list is a long shot.
 - Read `docs/FORMAT.md` and `docs/KIT.md` completely before writing any file.
 - **Turn the brief's numbers into a limits file** (JSON, `Limits` in `src/model/quality.ts`): piece
   count range, median piece size, colour shares ("an accent", "a piece or two", "not dominant" become

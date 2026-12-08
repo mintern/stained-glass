@@ -155,7 +155,11 @@ Colour fields:
   `granite`, `glue-chip`, `reeded`, `opalescent`, `wispy`, `krinkle`, `satin`, `rain`, `ice`.
 - `opacity`: 0 (perfectly clear) to 1 (opaque opalescent). Optional.
 - `textureScale`: texture feature size, 1 = normal, 0.5 = small/micro, 2 = wide/double. Optional.
-- `glass`: catalogue id or code (see `src/data/glass-catalog.ts`), if this is a specific catalogue glass. Optional.
+- `glass`: catalogue id or Oceanside code (see `src/data/glass-catalog.ts`), if this is a specific catalogue glass:
+  a standard-selection id (`ruby-red-artique`), an Oceanside product (`oc:110-8A`, or just `110-8A`), or
+  `mix:<family>:<texture>` for a combination Oceanside doesn't list. Optional. When it names a catalogue
+  glass, the app takes `hex`, `opacity`, `texture` and `textureScale` from the catalogue on load, so the
+  catalogue's colours win over the file's.
 
 Pane hints: `{ "at": [x, y], "slot": n }` assigns the piece **containing point `at`** to slot `n`.
 

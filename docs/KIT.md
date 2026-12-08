@@ -75,8 +75,9 @@ export default d;
 - `d.add(id, path)` adds a lead line. Open lines whose ends land on an earlier line (or the frame
   edge) are **attached** to it, so they stay glued when someone drags that line in the app. Add the
   lines that others hang from first.
-- `d.glass(id, query)` takes a catalogue name (`'Ruby Red Artique'`), an Oceanside code (`'152A'`),
-  a catalogue id, `{ family, texture }` for a non-standard combination, or a custom
+- `d.glass(id, query)` takes a catalogue name (`'Ruby Red Artique'`, or any product in Oceanside's
+  line such as `'Medium Amber Artique'`), an Oceanside code (`'152A'`, `'110-8A'`), a catalogue id
+  (`'oc:110-8A'`), `{ family, texture }` for a combination Oceanside doesn't list, or a custom
   `{ name, hex, texture }`. Typos throw with suggestions. Non-standard glass is listed by the build
   ("confirm with your fabricator").
 - `d.paint(slot, selector…)` colours pieces; later rules win; unmatched pieces get `background`
