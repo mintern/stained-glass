@@ -2,7 +2,7 @@
 // tools/rectify.ts, used by the Reference → Align corners dialog).
 export type Pt = [number, number];
 
-export type Fit = 'stretch' | 'crop';
+export type Fit = 'stretch' | 'contain';
 
 /** Homography taking the four `from` points to the four `to` points: returns [h0..h7] (h8 = 1). */
 export function homography(from: Pt[], to: Pt[]): number[] {
@@ -49,34 +49,36 @@ export interface WarpOpts {
   /** Output size in pixels (the opening's proportions). */
   W: number; H: number;
   fit: Fit;
-  /** For fit 'crop': which part to keep, 0 = top/left, 0.5 = centre, 1 = bottom/right. */
-  cropAt: number;
+  /** For fit 'contain': where the reference sits in the spare room, 0 = top/left, 0.5 = centre, 1 = bottom/right. */
+  position: number;
 }
 
 /**
- * Where the reference sits in the output: the full W×H for 'stretch'; for 'crop', a rectangle with
- * the quad's own proportions that covers the output, offset by cropAt.
+ * Where the reference sits in the output: the full W×H for 'stretch'; for 'contain', the largest
+ * rectangle with the quad's own proportions that fits inside it, placed by `position`.
  */
 export function placement(o: WarpOpts, frameAspect = o.H / o.W) {
   let dw = o.W, dh = o.H, ox = 0, oy = 0;
-  if (o.fit === 'crop') {
+  if (o.fit === 'contain') {
     const ref = quadAspect(o.corners);
-    if (ref > frameAspect) { dh = o.W * ref; oy = -(dh - o.H) * o.cropAt; }
-    else { dw = o.H / ref; ox = -(dw - o.W) * o.cropAt; }
+    if (ref > frameAspect) { dw = o.H / ref; ox = (o.W - dw) * o.position; }
+    else { dh = o.W * ref; oy = (o.H - dh) * o.position; }
   }
   return { dw, dh, ox, oy };
 }
 
-/** Warp `src` (the source's pixels) so the quad fills a W×H image; bilinear sampling. */
+/** Warp `src` (the source's pixels) so the quad fills its placement in a W×H image (the rest is transparent); bilinear sampling. */
 export function warp(src: ImageData, o: WarpOpts): ImageData {
   const { width: sw, height: sh, data: sd } = src;
   const { dw, dh, ox, oy } = placement(o);
   const h = homography([[ox, oy], [ox + dw, oy], [ox + dw, oy + dh], [ox, oy + dh]], o.corners);
   const out = new ImageData(o.W, o.H);
   const od = out.data;
-  for (let y = 0; y < o.H; y++) {
+  const x0r = Math.max(0, Math.floor(ox)), x1r = Math.min(o.W, Math.ceil(ox + dw));
+  const y0r = Math.max(0, Math.floor(oy)), y1r = Math.min(o.H, Math.ceil(oy + dh));
+  for (let y = y0r; y < y1r; y++) {
     const Y = y + 0.5;
-    for (let x = 0; x < o.W; x++) {
+    for (let x = x0r; x < x1r; x++) {
       const X = x + 0.5;
       const w = h[6] * X + h[7] * Y + 1;
       const u = (h[0] * X + h[1] * Y + h[2]) / w - 0.5, v = (h[3] * X + h[4] * Y + h[5]) / w - 0.5;

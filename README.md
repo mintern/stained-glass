@@ -54,7 +54,7 @@ Press **?** in the app for the full cheat sheet. Common keys:
 - ⌘S: save; ⌘O: open; ⌘V: paste a design
 - M: toggle schematic/realistic
 - N: show slot numbers
-- R / G: show the reference image / inch grid (Reference menu; or drop an image on the window). A new reference opens Align corners: drag the four handles onto the corners of the glass to straighten and crop it
+- R / G: show the reference image / inch grid (Reference menu; or drop an image on the window). A new reference opens Align corners: drag the four handles onto the corners of the glass to straighten it and fit it to the opening
 - Space-drag: pan
 - ⌘/Ctrl + scroll or pinch: zoom
 - ⌘0: fit

@@ -38,10 +38,10 @@ export interface Underlay {
   source?: string;
   /** Corners of the glass in `source`, in its pixels: top-left, top-right, bottom-right, bottom-left. */
   corners?: [number, number][];
-  /** 'stretch' squeezes the outline into the opening; 'crop' keeps its proportions and crops. */
-  fit?: 'stretch' | 'crop';
-  /** For fit 'crop': 0 keeps the top/left, 0.5 the centre, 1 the bottom/right. */
-  cropAt?: number;
+  /** 'stretch' squeezes the outline into the opening; 'contain' keeps its proportions and fits all of it inside. */
+  fit?: 'stretch' | 'contain';
+  /** For fit 'contain': where it sits in the spare room, 0 = top/left, 0.5 = centre, 1 = bottom/right. */
+  position?: number;
 }
 
 export interface UIState {

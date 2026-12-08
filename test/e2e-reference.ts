@@ -158,7 +158,30 @@ await check('Align corners: dragging the handles onto a skewed panel straightens
   await page.waitForSelector('dialog.align-dialog[open]');
   const pts = await page.getAttribute('.align-quad', 'points');
   assert.ok(pts && pts.startsWith('18'), pts ?? '');
-  await page.click('.align-dialog [data-act="cancel"]');
+  // Keep proportions: this squat outline (1.19:1 vs the opening's 2.16:1) fits the full width with
+  // transparent room above and below; none of it is cropped.
+  await page.check('.align-dialog input[value="contain"]');
+  await page.screenshot({ path: join(root, 'out/e2e-reference-contain.png') });
+  await page.click('.align-dialog [data-act="apply"]');
+  await page.waitForFunction(() => (window as any).sg.store.ui.underlay?.fit === 'contain');
+  const c = await page.evaluate(async () => {
+    const u = (window as any).sg.store.ui.underlay;
+    const img = new Image(); img.src = u.src; await img.decode();
+    const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const g = cv.getContext('2d')!; g.drawImage(img, 0, 0);
+    const W = cv.width, H = cv.height;
+    const px = (x: number, y: number) => [...g.getImageData(x, y, 1, 1).data];
+    // The red band's extent down the middle column.
+    let top = -1, bottom = -1;
+    for (let y = 0; y < H; y++) { const [r, , , a] = px(W >> 1, y); if (a > 128 && r > 150) { if (top < 0) top = y; bottom = y; } }
+    return { W, H, top, bottom, corner: px(2, 2), left: px(2, H >> 1), right: px(W - 3, H >> 1) };
+  });
+  // Expected height: the opening's width × the outline's aspect (mean side heights / mean side widths).
+  const band = c.W * (Math.hypot(200 - 180, 340 - 60) + Math.hypot(410 - 430, 360 - 90)) / (Math.hypot(430 - 180, 90 - 60) + Math.hypot(410 - 200, 360 - 340));
+  assert.equal(c.corner[3], 0, 'corner margin is transparent');
+  assert.ok(c.left[0] > 150 && c.left[3] > 200 && c.right[0] > 150 && c.right[3] > 200, 'full width is the panel');
+  assert.ok(Math.abs((c.bottom - c.top + 1) - band) < 6, `band ${c.bottom - c.top + 1} vs ${band}`);
+  assert.ok(Math.abs(c.top - (c.H - 1 - c.bottom)) < 4, `centred: ${c.top} above, ${c.H - 1 - c.bottom} below`);
 });
 
 await check('Remove clears it', async () => {

@@ -1,5 +1,5 @@
 // Reference → Align corners: drag four handles onto the corners of the glass in a photo (or any
-// image) and the app straightens and crops it to the opening. Replaces the tools/rectify.ts round trip.
+// image) and the app straightens it and fits it to the opening. Replaces the tools/rectify.ts round trip.
 import { store, type Underlay } from '../app/store.ts';
 import { warp, quadAspect, quadOk, type Pt, type Fit } from './warp.ts';
 
@@ -23,8 +23,8 @@ export async function alignReference(onApply: (u: Underlay) => void): Promise<vo
   const sw = img.naturalWidth, sh = img.naturalHeight;
   const whole: Pt[] = [[0, 0], [sw, 0], [sw, sh], [0, sh]];
   let corners: Pt[] = (u.corners?.length === 4 ? u.corners : whole).map((c) => [c[0], c[1]] as Pt);
-  let fit: Fit = u.fit ?? 'stretch';
-  let cropAt = u.cropAt ?? 0.5;
+  let fit: Fit = u.fit === 'stretch' || !u.fit ? 'stretch' : 'contain';
+  let position = u.position ?? 0.5;
   let sel = 0;
 
   const scratch = document.createElement('canvas');
@@ -57,8 +57,8 @@ export async function alignReference(onApply: (u: Underlay) => void): Promise<vo
         <canvas class="align-preview" width="${Math.round(PREVIEW_H / frameAspect)}" height="${PREVIEW_H}"></canvas>
         <p class="align-readout"></p>
         <label class="ref-row"><input type="radio" name="align-fit" value="stretch"> Stretch to the opening</label>
-        <label class="ref-row"><input type="radio" name="align-fit" value="crop"> Keep proportions (crop)</label>
-        <label class="ref-row align-cropat">Crop at <input type="range" min="0" max="1" step="0.01" data-cropat></label>
+        <label class="ref-row"><input type="radio" name="align-fit" value="contain"> Keep proportions (fit inside)</label>
+        <label class="ref-row align-position">Position <input type="range" min="0" max="1" step="0.01" data-position></label>
         <button data-act="reset">Use whole image</button>
       </aside>
     </div>
@@ -71,7 +71,7 @@ export async function alignReference(onApply: (u: Underlay) => void): Promise<vo
   const loupe = d.querySelector<HTMLCanvasElement>('.align-loupe')!;
   const preview = d.querySelector<HTMLCanvasElement>('.align-preview')!;
   const readout = d.querySelector<HTMLElement>('.align-readout')!;
-  const cropAtEl = d.querySelector<HTMLInputElement>('[data-cropat]')!;
+  const positionEl = d.querySelector<HTMLInputElement>('[data-position]')!;
   const applyBtn = d.querySelector<HTMLButtonElement>('[data-act="apply"]')!;
   const stage = d.querySelector<HTMLElement>('.align-stage')!;
   const hs = NAMES.map((n, i) => {
@@ -82,7 +82,7 @@ export async function alignReference(onApply: (u: Underlay) => void): Promise<vo
     handles.appendChild(c);
     return c;
   });
-  cropAtEl.value = String(cropAt);
+  positionEl.value = String(position);
   d.querySelector<HTMLInputElement>(`input[value="${fit}"]`)!.checked = true;
 
   // Source pixels per screen pixel.
@@ -98,7 +98,7 @@ export async function alignReference(onApply: (u: Underlay) => void): Promise<vo
     previewQueued = false;
     const g = preview.getContext('2d')!;
     if (!quadOk(corners)) { g.fillStyle = '#eceeed'; g.fillRect(0, 0, preview.width, preview.height); return; }
-    g.putImageData(warp(pixels, { corners, W: preview.width, H: preview.height, fit, cropAt }), 0, 0);
+    g.putImageData(warp(pixels, { corners, W: preview.width, H: preview.height, fit, position }), 0, 0);
   };
 
   const draw = () => {
@@ -115,7 +115,7 @@ export async function alignReference(onApply: (u: Underlay) => void): Promise<vo
     const ok = quadOk(corners);
     applyBtn.disabled = !ok;
     quad.classList.toggle('bad', !ok);
-    d.querySelector<HTMLElement>('.align-cropat')!.hidden = fit !== 'crop';
+    d.querySelector<HTMLElement>('.align-position')!.hidden = fit !== 'contain';
     readout.textContent = ok ? describe(quadAspect(corners), frameAspect, fit) : 'The corners cross over: keep them in order, top-left, top-right, bottom-right, bottom-left.';
     if (!previewQueued) { previewQueued = true; requestAnimationFrame(drawPreview); }
   };
@@ -209,7 +209,7 @@ export async function alignReference(onApply: (u: Underlay) => void): Promise<vo
   d.addEventListener('keydown', onKey);
 
   d.querySelectorAll<HTMLInputElement>('input[name="align-fit"]').forEach((r) => r.addEventListener('change', () => { fit = r.value as Fit; draw(); }));
-  cropAtEl.addEventListener('input', () => { cropAt = Number(cropAtEl.value); draw(); });
+  positionEl.addEventListener('input', () => { position = Number(positionEl.value); draw(); });
   const ro = new ResizeObserver(() => draw());
   ro.observe(svg);
 
@@ -222,8 +222,10 @@ export async function alignReference(onApply: (u: Underlay) => void): Promise<vo
         const W = Math.round(FW * PPI), H = Math.round(FH * PPI);
         const out = document.createElement('canvas');
         out.width = W; out.height = H;
-        out.getContext('2d')!.putImageData(warp(pixels, { corners, W, H, fit, cropAt }), 0, 0);
-        onApply({ ...u, src: out.toDataURL('image/jpeg', 0.92), source, corners, fit, cropAt, visible: true });
+        out.getContext('2d')!.putImageData(warp(pixels, { corners, W, H, fit, position }), 0, 0);
+        // WebP keeps the transparent margins and stays small (browsers without it fall back to PNG).
+        const { cropAt: _old, ...rest } = u as Underlay & { cropAt?: number };
+        onApply({ ...rest, src: out.toDataURL('image/webp', 0.92), source, corners, fit, position, visible: true });
         d.close();
       }
     };
@@ -247,10 +249,10 @@ function describe(ref: number, frame: number, fit: Fit): string {
   if (Math.abs(ratio - 1) < 0.03) return head + 'The proportions match.';
   if (fit === 'stretch') {
     return head + (ratio > 1
-      ? `Stretching squashes it to ${(100 / ratio).toFixed(0)}% of its height, distorting its curves. Keep proportions to crop instead.`
-      : `Stretching stretches it to ${(100 / ratio).toFixed(0)}% of its height, distorting its curves. Keep proportions to crop instead.`);
+      ? `Stretching squashes it to ${(100 / ratio).toFixed(0)}% of its height, distorting its curves. Keep proportions to fit it inside instead.`
+      : `Stretching stretches it to ${(100 / ratio).toFixed(0)}% of its height, distorting its curves. Keep proportions to fit it inside instead.`);
   }
-  return head + `Cropping shows ${(100 * Math.min(ratio, 1 / ratio)).toFixed(0)}% of its ${ratio > 1 ? 'height' : 'width'}.`;
+  return head + `All of it fits inside, leaving ${(100 * (1 - Math.min(ratio, 1 / ratio))).toFixed(0)}% of the opening's ${ratio > 1 ? 'width' : 'height'} empty.`;
 }
 
 function ensureDialog(): HTMLDialogElement {
