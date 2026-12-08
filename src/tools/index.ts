@@ -50,19 +50,36 @@ export function installTools(canvas: Canvas, toolbar: HTMLElement, helpHost: HTM
   const doRedraw = () => { raf = 0; drawOverlay(canvas); updateCursor(); };
   setRedraw(() => { if (!raf) raf = requestAnimationFrame(doRedraw); });
   canvas.onViewChange(redraw);
+  // The lint result has its own slot in the status bar, so it stays visible while lint is on
+  // instead of competing with (and being wiped by) transient status messages.
+  const lintEl = document.getElementById('lint-report');
   let lastLint = '';
   store.subscribe((kind) => {
     if (kind === 'doc' || kind === 'load') remapPaneSelection();
     if (kind === 'load') { tstate.selPanePts = []; tstate.pen = null; }
     if (kind === 'ui') syncToolbar();
-    if (!store.ui.showLint) lastLint = '';
-    else if (kind !== 'selection') {
+    if (!store.ui.showLint) {
+      lastLint = '';
+      if (lintEl) lintEl.hidden = true;
+    } else if (kind !== 'selection' && lintEl) {
       const l = lintPanes(store.slotted.map((s) => s.pane));
       const dangling = store.arrangement.junctions.filter((j) => j.degree === 1).length;
       const hinges = findHinges(store.doc, store.arrangement).length;
-      const msg = `Lint: ${l.small.length} small, ${l.thin.length} thin pane${l.thin.length === 1 ? '' : 's'}, ${dangling} dangling line end${dangling === 1 ? '' : 's'}, ${hinges} hinge line${hinges === 1 ? '' : 's'}`;
-      // Only announce when the result changes, so other status messages aren't clobbered.
-      if (msg !== lastLint) { lastLint = msg; store.setStatus(msg); }
+      const html = lintReportHTML([
+        [l.small.length, 'small piece', 'small pieces'],
+        [l.thin.length, 'thin piece', 'thin pieces'],
+        [dangling, 'dangling end', 'dangling ends'],
+        [hinges, 'hinge line', 'hinge lines'],
+      ]);
+      if (html !== lastLint || lintEl.hidden) {
+        lastLint = html;
+        lintEl.innerHTML = html;
+        lintEl.hidden = false;
+        // Replay a brief highlight so a fresh or changed result catches the eye.
+        lintEl.classList.remove('flash');
+        void lintEl.offsetWidth;
+        lintEl.classList.add('flash');
+      }
     }
     redraw();
   });
@@ -206,7 +223,14 @@ function setTool(id: string) {
 
 function toggleLint() {
   store.setUI({ showLint: !store.ui.showLint });
-  if (!store.ui.showLint) store.setStatus('');
+}
+
+/** The status-bar lint summary: each problem kind with its count, problems highlighted. */
+function lintReportHTML(items: [count: number, one: string, many: string][]): string {
+  const total = items.reduce((n, [c]) => n + c, 0);
+  if (!total) return `<span class="lint-title">Buildability</span><span class="lint-ok">✓ No problems found</span>`;
+  return `<span class="lint-title">Buildability</span>` + items.map(([c, one, many]) =>
+    `<span class="lint-item${c ? ' bad' : ''}"><b>${c}</b> ${c === 1 ? one : many}</span>`).join('');
 }
 
 function setSoftRadius(r: number) {

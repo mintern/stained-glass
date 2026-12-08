@@ -108,12 +108,24 @@ kbd {
 #statusbar {
   display: flex; align-items: center; gap: var(--s4); padding: 4px var(--s4);
   border-top: 1px solid var(--putty); background: var(--panel); color: var(--pewter);
-  font-size: 12px; min-height: 26px; white-space: nowrap;
+  font-size: 14px; min-height: 34px; white-space: nowrap;
 }
+/* Lint summary: shown while the lint (L) toggle is on; problem counts in the overlay's red. */
+#lint-report { display: flex; align-items: center; gap: var(--s2); flex: none; border-radius: var(--radius); padding: 2px 6px 2px 0; }
+#lint-report[hidden] { display: none; }
+#lint-report.flash { animation: lint-flash 1.2s ease-out; }
+@keyframes lint-flash { from { background: #fbe7b8; } to { background: transparent; } }
+.lint-title { font-weight: 600; color: var(--lead); }
+.lint-item, .lint-ok { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--putty); color: var(--pewter); background: var(--zinc); }
+.lint-item b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.lint-item.bad { color: #a51f15; background: #fdecea; border-color: #f0b9b3; }
+.lint-ok { color: #2c6b3a; background: #e8f4ea; border-color: #b9dcc0; font-weight: 600; }
+#lint-report:not([hidden]) ~ #status:not(:empty)::before,
+#lint-report:not([hidden]) ~ #status:empty + #tool-hint::before { content: ""; display: inline-block; width: 1px; height: 14px; background: var(--putty); margin-right: var(--s4); vertical-align: -2px; }
 #status { color: var(--lead); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
 #status:empty { display: none; }
 #tool-hint { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }
-#status:not(:empty) + #tool-hint::before { content: ""; display: inline-block; width: 1px; height: 12px; background: var(--putty); margin-right: var(--s4); vertical-align: -2px; }
+#status:not(:empty) + #tool-hint::before { content: ""; display: inline-block; width: 1px; height: 14px; background: var(--putty); margin-right: var(--s4); vertical-align: -2px; }
 #coords { margin-left: auto; font-variant-numeric: tabular-nums; flex: none; }
 
 /* ---------- canvas ---------- */
